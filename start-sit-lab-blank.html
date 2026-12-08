@@ -656,6 +656,8 @@ body:not(.cfg) #tab-lineup [aria-label="My lineup sections"], body:not(.cfg) #ta
 .pc-photo .pc-ini { display: none; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: .04em; }
 .pc-photo.noimg { background: var(--tc, #888); color: var(--tci, #fff); border-bottom-color: var(--tc2, var(--line)); }
 .pc-photo.noimg .pc-ini { display: block; }
+.pc-photo.logo:not(.noimg) { background: #f5f8fc; }   /* light backing in both themes so dark logos stay visible */
+.pc-photo.logo img { object-fit: contain; object-position: center; padding: 6px; box-sizing: border-box; }
 @media (max-width: 480px) { .pc-photo { width: 88px; height: 64px; } .pc-photo .pc-ini { font-size: 24px; } }
 
 /* Home */
@@ -2181,8 +2183,9 @@ function pcardOpen(id) {
   Array.prototype.forEach.call(box.querySelectorAll("[data-pcgo]"), function (b) { b.onclick = function () { box.hidden = true; var k = b.getAttribute("data-pcgo"); if (k === "ranks") { state.fMine = false; state.prSub = "week"; state.fq = p.name; state.fPos = "ALL"; state.fTeam = ""; state.showInactive = true; save(); showTab("players:week"); } else showTab(k); window.scrollTo(0, 0); }; });
 }
 function pcardClose() { var box = $("#pcardBox"); if (box) box.hidden = true; }
-/* Player photo for the card. The headshot is loaded from ESPN's image server by ESPN id; the image files are never copied into this file.
-   Players without an id (D/ST, players added under Customize) and photos that fail to load show a team-color box with initials instead. */
+/* Player photo for the card. The headshot is loaded from ESPN's image server by ESPN id, and a D/ST shows its team logo from the same server;
+   the image files are never copied into this file. Players added under Customize and images that fail to load show a team-color box with initials instead. */
+var ESPN_TEAM = { WAS: "wsh" };   // ESPN's spelling where it differs from the team code used on this page
 var ESPN_BY_SLUG = null;
 function espnId(p) { if (!ESPN_BY_SLUG) { ESPN_BY_SLUG = {}; Object.keys(ESPN_IDS).forEach(function (k) { ESPN_BY_SLUG[ESPN_IDS[k]] = k; }); } return ESPN_BY_SLUG[p.id] || null; }
 function playerInitials(p) {
@@ -2192,9 +2195,10 @@ function playerInitials(p) {
 }
 function playerPhoto(p) {
   var c = TEAM_COLORS[p.team] || ["#888888", "#888888"], r = parseInt(c[0].slice(1, 3), 16), g = parseInt(c[0].slice(3, 5), 16), b = parseInt(c[0].slice(5, 7), 16), lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  var id = espnId(p);
-  return '<span class="pc-photo' + (id ? '' : ' noimg') + '" style="--tc:' + c[0] + ';--tc2:' + c[1] + ';--tci:' + (lum > 0.6 ? '#101820' : '#fff') + '">' +
-    (id ? '<img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/' + id + '.png&amp;w=220&amp;h=160" width="110" height="80" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : '') +
+  var id = espnId(p), logo = !id && p.pos === "DST" && !!TEAM_NAMES[p.team];
+  var src = id ? '/i/headshots/nfl/players/full/' + id + '.png&amp;w=220&amp;h=160' : logo ? '/i/teamlogos/nfl/500/' + (ESPN_TEAM[p.team] || p.team.toLowerCase()) + '.png&amp;w=160&amp;h=160' : '';
+  return '<span class="pc-photo' + (src ? '' : ' noimg') + (logo ? ' logo' : '') + '" style="--tc:' + c[0] + ';--tc2:' + c[1] + ';--tci:' + (lum > 0.6 ? '#101820' : '#fff') + '">' +
+    (src ? '<img src="https://a.espncdn.com/combiner/i?img=' + src + '" width="110" height="80" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : '') +
     '<span class="pc-ini" aria-hidden="true">' + esc(playerInitials(p)) + '</span></span>';
 }
 function renderPlayerCard(p) {
@@ -5435,7 +5439,7 @@ function renderAbout() {
     '<li>Past weeks replayed in the week bar cannot show the lines, weather or injury reports of that week because they were not stored.</li>' +
     '<li>Team-level coverage rates are a proxy for man and zone until per-play tags for 2026 are published.</li></ul></div>';
   h += '<div class="panel" style="margin-top:12px"><h2>Your data and privacy</h2><p class="note" style="font-size:14px;line-height:1.5">Your team choice, lineups, colors and filters are stored in this browser. In the claude.ai version the league itself (rosters, schedule, standings, settings and past lineups) lives in the artifact’s shared database: the commissioner’s Setup edits are written there and every manager’s page follows it automatically; only the artifact’s owner can write it. The hosted (GitHub) copy has no database, so there the league is built into the file and each browser keeps its own copy. Setup → League rosters → Backup and restore lets you copy your data out or load it elsewhere, and Change team in the week bar reopens the team chooser if you picked the wrong team.</p></div>';
-  h += '<div class="panel" style="margin-top:12px"><h2>Credits</h2><p class="note" style="font-size:14px;line-height:1.5">Built with Claude for any fantasy league; add yours under Setup. Data by the nflverse project (CC BY 4.0), FTN Data charting through nflverse, NFL Next Gen Stats, Sharp Football Analysis, FantasyCalc, the National Weather Service and the reporters whose injury and depth-chart notes are cited in player details. Player photos are loaded from ESPN. Team colors, badges and player photos are used for identification only.</p></div>';
+  h += '<div class="panel" style="margin-top:12px"><h2>Credits</h2><p class="note" style="font-size:14px;line-height:1.5">Built with Claude for any fantasy league; add yours under Setup. Data by the nflverse project (CC BY 4.0), FTN Data charting through nflverse, NFL Next Gen Stats, Sharp Football Analysis, FantasyCalc, the National Weather Service and the reporters whose injury and depth-chart notes are cited in player details. Player photos and team logos are loaded from ESPN. Team colors, badges, logos and player photos are used for identification only.</p></div>';
   h += '<details class="more panel" style="margin-top:12px"><summary><b>Full method notes</b> <span class="muted small">(the original line-by-line notes for every feature)</span></summary><ul class="note" style="margin-top:8px">' + ABOUT_NOTES + '</ul></details>';
   el.innerHTML = h;
 }

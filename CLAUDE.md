@@ -68,7 +68,7 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 - Team color badges beside team names; player name buttons (`pn(p)`) open the player card; inside another button use `pnIn(p)` (a span) to avoid nested buttons.
 - No betting lines anywhere in the UI.
 - Season switch at the very top: 2026 (all pages) / 2027 (Draft, Custom, About).
-- Player cards show the player's ESPN headshot (`playerPhoto(p)`), approved by the commissioner on 2026-12-08, replacing the earlier "no headshots" decision. The photo is loaded from ESPN's image server (`a.espncdn.com`) by `ESPN_IDS`; never copy the image files into the repo. D/STs, players added under Customize, and photos that fail to load show a team-color box with initials instead.
+- Player cards show the player's ESPN headshot (`playerPhoto(p)`), approved by the commissioner on 2026-12-08, replacing the earlier "no headshots" decision. The photo is loaded from ESPN's image server (`a.espncdn.com`) by `ESPN_IDS`; never copy the image files into the repo. A D/ST shows its team logo from the same server (`ESPN_TEAM` maps the one team code ESPN spells differently, `WAS` → `wsh`). Players added under Customize, and images that fail to load, show a team-color box with initials instead.
 - Changing the Credits text in the master also means changing `CREDITS_blank` in `tools/data/blank_parts.json`, because the build replaces that whole line in the blank copy.
 
 ## Testing
