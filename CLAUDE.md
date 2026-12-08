@@ -34,6 +34,7 @@ Every dataset is a top-level `var NAME = …;` statement. Most are one long line
 | `HIST` | Multi-season game logs `[season, week, opp, pts, team]`. |
 | `PSTAT` | Player-card season lines (16 fields, sacks included for QBs). |
 | `AGES` | `{slug: [age, yearsInLeague]}`. |
+| `ESPN_IDS` | `{espnId: slug}` for every non-D/ST player in `BASE_PLAYERS`. The player card uses it to load the headshot; add the id whenever a player joins the pool. |
 | `MARKET` | Trade values `{slug: [now, prev]}`; re-rank after every week. |
 | `ACC_PAST` | Projection-vs-actual backtest rows per week. |
 | `SEED_HIST`, `SEED_VERSION` | Past lineups by week for every team; bump `SEED_VERSION` when it changes. |
@@ -67,7 +68,8 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 - Team color badges beside team names; player name buttons (`pn(p)`) open the player card; inside another button use `pnIn(p)` (a span) to avoid nested buttons.
 - No betting lines anywhere in the UI.
 - Season switch at the very top: 2026 (all pages) / 2027 (Draft, Custom, About).
-- Player cards: no ESPN headshots (declined); initials/team-color avatars are the agreed alternative if wanted.
+- Player cards show the player's ESPN headshot (`playerPhoto(p)`), approved by the commissioner on 2026-12-08, replacing the earlier "no headshots" decision. The photo is loaded from ESPN's image server (`a.espncdn.com`) by `ESPN_IDS`; never copy the image files into the repo. A D/ST shows its team logo from the same server (`ESPN_TEAM` maps the one team code ESPN spells differently, `WAS` → `wsh`). Players added under Customize, and images that fail to load, show a team-color box with initials instead.
+- Changing the Credits text in the master also means changing `CREDITS_blank` in `tools/data/blank_parts.json`, because the build replaces that whole line in the blank copy.
 
 ## Testing
 
