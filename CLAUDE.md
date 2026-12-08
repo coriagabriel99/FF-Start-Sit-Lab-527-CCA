@@ -70,6 +70,10 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 - Season switch at the very top: 2026 (all pages) / 2027 (Draft, Custom, About).
 - Player cards show the player's ESPN headshot (`playerPhoto(p)`), approved by the commissioner on 2026-12-08, replacing the earlier "no headshots" decision. The photo is loaded from ESPN's image server (`a.espncdn.com`) by `ESPN_IDS`; never copy the image files into the repo. A D/ST shows its team logo from the same server (`ESPN_TEAM` maps the one team code ESPN spells differently, `WAS` → `wsh`). Players added under Customize, and images that fail to load, show a team-color box with initials instead.
 - Changing the Credits text in the master also means changing `CREDITS_blank` in `tools/data/blank_parts.json`, because the build replaces that whole line in the blank copy.
+- Small photos in lists: `pn(p)` and `pnIn(p)` carry `playerThumb(p)` (headshot, or team logo for a D/ST). CSS shows it only in table name cells (`.name`) and roster chips (`.rchip`); everywhere else it stays hidden and, being lazy-loaded, is never downloaded. If the image fails it removes itself.
+- Team logos: `teamLogo(t)` goes before the team badge wherever a full team name is shown (Home games and Next kickoff, the NFL offenses table, the Strength of schedule table). The badge stays; the logo is extra.
+- Customize → Colors: with an NFL team's colors picked, the checkbox sets `state.palette.logo`, which shows that team's logo behind the header (`#heroLogo`) and the page (`#bgLogo`). `applyTeamLogo()` runs at the end of `applyPalette()`. The option is off unless the user turns it on.
+- All of these images come from `a.espncdn.com` through `espnHeadshotUrl()` / `espnLogoUrl()`. Keep requests small (`loading="lazy"`, sized URLs) and never add image files to the repo.
 
 ## Testing
 
