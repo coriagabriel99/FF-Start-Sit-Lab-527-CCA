@@ -14,6 +14,7 @@ Single-file fantasy-football tool for the ESPN league **527 CCA** (10 teams, 1 Q
 | `tools/preset_tool.py` | Load / edit / save the `PRESET` object (league rosters, lineups, schedule, standings, history). |
 | `tools/actuals.py` | `python3 tools/actuals.py` — fills `ACTUAL` with the points scored in this week's finished games, from nflverse (skill players and kickers; not D/ST). Checks itself against the last stored week first and writes nothing if that fails. |
 | `tools/check.js` | `node tools/check.js` — the gate before anything goes live: data sanity, `index.html` is the current build, every script parses, every tab and a sample of player cards open with no error, `undefined` or `NaN`. Exit code 1 on any failure. |
+| `tools/points_diff.js` | `node tools/points_diff.js` — lists the players whose points for this week differ between the live page (`origin/main`) and the new build; used for the morning update's summary. |
 | `tools/data/blank_parts.json` | The blank-copy text the build swaps in. |
 
 ## Where the data lives in the master
@@ -69,7 +70,7 @@ On 2026-12-08 the commissioner asked whether updates could go out without his ac
 
 **How it goes live**: `python3 tools/build.py`, then `node tools/check.js`. Only if the check passes and `git diff --stat` shows nothing but the master and the two built copies: commit, push the session's own branch, open a pull request titled "Morning update, <date>" and merge it. If the check fails, the diff holds anything else, or GitHub refuses the merge, leave the pull request open (or do not open one) and say so in the summary; never force anything. If there is no news and no new final game, change nothing and open nothing.
 
-**The summary** (the session's last message, which becomes the phone notification) starts with the outcome in one line (live, nothing new, or stopped and why) and then lists the news items and the players whose points changed, in plain words.
+**The summary** (the session's last message, which becomes the phone notification) starts with the outcome in one line (live, nothing new, or stopped and why) and then lists the news items and the players whose points changed (`node tools/points_diff.js`, run after the build and before the merge), in plain words.
 
 D/ST points are not part of the morning update: the stored D/ST numbers cannot be rebuilt from the public team file, so a D/ST keeps its projection until the weekly routine.
 
