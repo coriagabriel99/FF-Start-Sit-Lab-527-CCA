@@ -1,0 +1,74 @@
+# Start/Sit Lab — 527 CCA
+
+Single-file fantasy-football tool for the ESPN league **527 CCA** (10 teams, 1 QB / 2 RB / 2 WR / 1 TE / 1 FLEX / 1 K / 1 D/ST, full PPR, 4-point passing TDs, 6 playoff spots, regular season ends Week 14). The owner of this repo is the commissioner; his team is **Pukachu**. The site is hosted with GitHub Pages at https://coriagabriel99.github.io/FF-Start-Sit-Lab-527-CCA/ and every league member opens the same page.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `start-sit-week10-v2.html` | **The master. Edit only this file.** All HTML, CSS, JS and embedded data (~6,300 lines, 2.3 MB). |
+| `index.html` | Built copy served by GitHub Pages. Identical to the master except `ASK_ENABLED = false`. Never hand-edit; run the build. |
+| `start-sit-lab-blank.html` | Built copy with the league data stripped out, for other leagues. Never hand-edit. |
+| `tools/build.py` | `python3 tools/build.py` — regenerates both built copies from the master. Run it after every change. |
+| `tools/setvar.py` | Replace one single-line `var NAME = …;` data block in the master with new JSON. |
+| `tools/preset_tool.py` | Load / edit / save the `PRESET` object (league rosters, lineups, schedule, standings, history). |
+| `tools/data/blank_parts.json` | The blank-copy text the build swaps in. |
+
+## Where the data lives in the master
+
+Every dataset is a top-level `var NAME = …;` statement. Most are one long line of JSON (use `tools/setvar.py`); the ones marked *multi-line* are hand-formatted and should be edited with a careful text replace.
+
+| Variable | Contents |
+|---|---|
+| `BASE_WEEK`, `CUR` | Current NFL week (both must match). |
+| `GAMES` *(multi-line)* | This week's slate: `[away, home, favorite, spread, total, "Day h:mmp"]` kick times in ET. Lines are not shown in the UI anymore; only the implied projected points are used. |
+| `BYES` | Teams on bye this week. |
+| `BASE_PLAYERS` | Player pool: `[name, team, pos, …]`. Slugs are `lower-case-name` (e.g. `ka-imi-fairbairn`, `49ers-d-st`). |
+| `INJ` *(multi-line)* | `{slug: {s: "OUT|DOUBTFUL|QUESTIONABLE|IR", n: "note"}}`. Clear stale tags every week. |
+| `OUT_THRU` | `{slug: lastWeekOut}` for long-term injuries. |
+| `ROLE` *(multi-line)* | Usage adjustments `{slug: {adj: ±x, n: "why"}}`. No duplicate keys — a later duplicate silently wins. |
+| `TEAM_NOTES` *(multi-line)* | `[["TEAM","one-line news"], …]` shown on the Home and NFL pages. |
+| `WK`, `ACTUAL`, `KWK`, `DSTWK` | Weekly box scores (players, kickers, D/ST) from nflverse. |
+| `TOUCH`, `SNAP`, `RZW`, `TEAMRZ`, `RZR`, `YAC`, `GT`, `TEAMWK` | Season usage tables. |
+| `DEF`, `DEF_BY_WEEK`, `DEF_BLITZ`, `PACE`, `TEND`, `TEND_RAW`, `TEND_LG`, `SPLITS`, `SPLIT26` | Defense / pace / tendency tables. |
+| `HIST` | Multi-season game logs `[season, week, opp, pts, team]`. |
+| `PSTAT` | Player-card season lines (16 fields, sacks included for QBs). |
+| `AGES` | `{slug: [age, yearsInLeague]}`. |
+| `MARKET` | Trade values `{slug: [now, prev]}`; re-rank after every week. |
+| `ACC_PAST` | Projection-vs-actual backtest rows per week. |
+| `SEED_HIST`, `SEED_VERSION` | Past lineups by week for every team; bump `SEED_VERSION` when it changes. |
+| `PRESET` (line ~834, one line) | The league: `teams[]` (id, name, roster, manual lineup, lineupMode), `schedule`, `standings`, `hist`, `leagueFileVersion`, `lineupsAsOf`, `standingsVersion`. |
+| `DRAFT_NOTES` *(multi-line)*, `DRAFT_REPL`, `DRAFT_POS_WEIGHT` | 2027 draft board (2026 stats only, one-QB pricing). |
+| `ASK_ENABLED`, `SETUP_OWNER` | Build flags. Leave them as they are in the master. |
+
+Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = Week 14 Thursday); move the anchor and the week number together when rolling a week.
+
+## The weekly routine ("update")
+
+1. **Box scores**: pull the finished games from nflverse (`stats_player_week`, `pbp`, `snap_counts`, `ftn_charting`, `games`, `rosters` from https://github.com/nflverse/nflverse-data/releases). Write them into `WK`/`ACTUAL`/`KWK`/`DSTWK`, then refresh every season table listed above through the finished week. Kicker scoring: 3 pts per FG (+1 for 40–49, +2 for 50+), 1 per XP, −1 per miss. D/ST: ESPN standard (points allowed tiers, sacks 1, INT/FR 2, TD 6, safety 2, blocks 2).
+2. **Injuries and news**: refresh `INJ`, `OUT_THRU`, `ROLE`, `TEAM_NOTES` from the official reports. Remove anything stale; the commissioner has corrected stale tags several times.
+3. **Slate**: replace `GAMES` and `BYES` for the coming week; keep the kick times in ET (the page converts to the user's picked zone).
+4. **Roll the week** (after Monday night): compute every matchup's result from the real lineups in `PRESET.hist[week]`, update `PRESET.standings` (W/L/PF/PA — points for is the tiebreaker), add the week to `SEED_HIST` and `ACC_PAST`, bump `SEED_VERSION`, `standingsVersion`, `leagueFileVersion`, `lineupsAsOf`, and set `BASE_WEEK`/`CUR` and the `weekDates` anchor.
+5. **Build and check**: `python3 tools/build.py`, open `index.html` in a browser (or Playwright) and click through Home, My team, Players, League (Standings, Schedule, Projected vs actual), Draft. Nothing should say `undefined`, `NaN`, or show a bare number without a unit.
+6. **Commit** both built copies with the master. GitHub Pages serves `index.html`.
+
+## League rules the code depends on
+
+- The commissioner edits lineups in Setup → League schedule; those edits are time-stamped in `state.lineupEdited[teamId]` and beat the baked `PRESET` lineup only if newer than `PRESET.lineupsAsOf`. When baking new lineups into `PRESET`, set `lineupsAsOf` to now so the file wins.
+- A shared league document older than `PRESET.leagueFileVersion` is ignored (`applyLeague`). Bump `leagueFileVersion` on every data change so browsers adopt the new file.
+- Past weeks with `histEdited` are protected from overwrite.
+- Standings ordering: wins, then points for.
+- The user supplies real lineups by typing them; when he does, they override whatever the file had for that week.
+
+## House style for the page
+
+- No abbreviations in UI text except slash forms (`yards/attempt`, `carries/game`, `D/ST`) and `vs`. "Projected points", not "proj"; "points", not "pts".
+- Every bare number carries a unit.
+- Team color badges beside team names; player name buttons (`pn(p)`) open the player card; inside another button use `pnIn(p)` (a span) to avoid nested buttons.
+- No betting lines anywhere in the UI.
+- Season switch at the very top: 2026 (all pages) / 2027 (Draft, Custom, About).
+- Player cards: no ESPN headshots (declined); initials/team-color avatars are the agreed alternative if wanted.
+
+## Testing
+
+`node` with `jsdom` was used for a page sweep (render every tab, assert no `undefined`/`NaN`); Playwright screenshots for visual checks. Both need `npm install jsdom playwright` in the repo first.
