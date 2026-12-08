@@ -1558,7 +1558,7 @@ function evalPlayerRaw(p) {
   var act = PRE_MODE ? null : ACTUAL[p.id];
   if (act) {
     var apts = scoredWeekPts(p, act), aopp = act[5];
-    return { bye: false, out: false, final: true, act: act, p: p, opp: aopp, home: s.home, impl: s.impl, implRank: s.implRank, spread: s.spread, kickoff: "Final (Thu.)", allowed: SKILL[p.pos] && DEF[aopp] ? DEF[aopp][POS_IDX[p.pos]] : null, M: 0, E: 0, defRank: SKILL[p.pos] && RANK[aopp] ? RANK[aopp][p.pos] : null, proj: apts, projS: apts, projR: apts, valS: apts, valR: apts, val: apts, wx: null, inj: null, role: role, rf: recentForm(p), rating: null };
+    return { bye: false, out: false, final: true, act: act, p: p, opp: aopp, home: s.home, impl: s.impl, implRank: s.implRank, spread: s.spread, kickoff: "Final" + (s.kickoff ? " (" + String(s.kickoff).slice(0, 3) + ".)" : ""), allowed: SKILL[p.pos] && DEF[aopp] ? DEF[aopp][POS_IDX[p.pos]] : null, M: 0, E: 0, defRank: SKILL[p.pos] && RANK[aopp] ? RANK[aopp][p.pos] : null, proj: apts, projS: apts, projR: apts, valS: apts, valR: apts, val: apts, wx: null, inj: null, role: role, rf: recentForm(p), rating: null };
   }
   var wx = WEATHER[s.home ? p.team : s.opp] || null, rAdj = role ? role.adj : 0;
   var out = !!(inj && inj.s === "OUT"), pPlay = inj ? PLAY[inj.s] : 1;
