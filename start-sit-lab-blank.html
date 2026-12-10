@@ -1835,11 +1835,11 @@ function renderLineup() {
   Array.prototype.forEach.call(el.querySelectorAll("[data-wvpos]"), function (b) { b.onclick = function () { state.wvPos = b.getAttribute("data-wvpos"); renderLineup(); }; });
   Array.prototype.forEach.call(el.querySelectorAll("[data-wvmode]"), function (b) { b.onclick = function () { state.wvMode = b.getAttribute("data-wvmode"); renderLineup(); }; });
   var wh = $("#wvHide"); if (wh) wh.onchange = function () { state.wvHideStars = this.checked; renderLineup(); };
-  Array.prototype.forEach.call(el.querySelectorAll("[data-lm]"), function (b) { b.onclick = function () { state.lineupMode = b.getAttribute("data-lm"); if (state.lineupMode === "manual" && !Object.keys(state.manual).length) state.manual = manualFromOpt(optimize(state.roster.map(playerById).filter(Boolean).map(evalPlayer))); save(); renderLineup(); }; });
-  Array.prototype.forEach.call(el.querySelectorAll("[data-mslot]"), function (sl) { sl.onchange = function () { var k = sl.getAttribute("data-mslot"), v = sl.value; Object.keys(state.manual).forEach(function (kk) { if (state.manual[kk] === v) delete state.manual[kk]; }); if (v) state.manual[k] = v; else delete state.manual[k]; save(); renderLineup(); }; });
-  var mr = $("#manReset"); if (mr) mr.onclick = function () { state.manual = manualFromOpt(optimize(state.roster.map(playerById).filter(Boolean).map(evalPlayer))); save(); renderLineup(); };
+  Array.prototype.forEach.call(el.querySelectorAll("[data-lm]"), function (b) { b.onclick = function () { state.lineupMode = b.getAttribute("data-lm"); stampMyLineup(); if (state.lineupMode === "manual" && !Object.keys(state.manual).length) state.manual = manualFromOpt(optimize(state.roster.map(playerById).filter(Boolean).map(evalPlayer))); save(); renderLineup(); }; });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-mslot]"), function (sl) { sl.onchange = function () { var k = sl.getAttribute("data-mslot"), v = sl.value; Object.keys(state.manual).forEach(function (kk) { if (state.manual[kk] === v) delete state.manual[kk]; }); if (v) state.manual[k] = v; else delete state.manual[k]; stampMyLineup(); save(); renderLineup(); }; });
+  var mr = $("#manReset"); if (mr) mr.onclick = function () { state.manual = manualFromOpt(optimize(state.roster.map(playerById).filter(Boolean).map(evalPlayer))); stampMyLineup(); save(); renderLineup(); };
   var cs = $("#comboSave"); if (cs) cs.onclick = function () { state.combos.push({ name: "Combo " + (state.combos.length + 1), slots: Object.assign({}, state.manual) }); save(); renderLineup(); };
-  Array.prototype.forEach.call(el.querySelectorAll("[data-cload]"), function (b) { b.onclick = function () { var c = state.combos[parseInt(b.getAttribute("data-cload"), 10)]; if (!c) return; state.manual = Object.assign({}, c.slots); state.lineupMode = "manual"; save(); renderLineup(); window.scrollTo(0, 0); }; });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-cload]"), function (b) { b.onclick = function () { var c = state.combos[parseInt(b.getAttribute("data-cload"), 10)]; if (!c) return; state.manual = Object.assign({}, c.slots); state.lineupMode = "manual"; stampMyLineup(); save(); renderLineup(); window.scrollTo(0, 0); }; });
   Array.prototype.forEach.call(el.querySelectorAll("[data-cdel]"), function (b) { b.onclick = function () { state.combos.splice(parseInt(b.getAttribute("data-cdel"), 10), 1); save(); renderLineup(); }; });
   Array.prototype.forEach.call(el.querySelectorAll("[data-cname]"), function (inp) { inp.onchange = function () { var c = state.combos[parseInt(inp.getAttribute("data-cname"), 10)]; if (c) { c.name = inp.value.trim() || c.name; save(); renderLineup(); } }; });
   Array.prototype.forEach.call(el.querySelectorAll("[data-ttload]"), function (b) { b.onclick = function () { var x = renderTradeTargets.last[parseInt(b.getAttribute("data-ttload"), 10)]; if (!x) return; state.tPartner = x.team ? x.team.id : ""; state.tGive = x.give.map(function (p) { return p.id; }); state.tGet = x.get.map(function (p) { return p.id; }); state.sugOpen = false; save(); showTab("trade"); window.scrollTo(0, 0); }; });
@@ -4070,8 +4070,10 @@ function meToTeam() {
   state.roster = []; state.manual = {}; state.manualW = {}; state.combos = []; state.lineupMode = "auto"; state.myName = "";
   return id;
 }
+/* When the visitor last changed their own lineup; a lineup baked into the file later than this replaces it (see the file-adoption block at the end). */
+function stampMyLineup() { state.lineupEdited = state.lineupEdited || {}; state.lineupEdited.me = Date.now(); }
 function teamToMe(id) {
-  state.myTeamId = id;
+  state.myTeamId = id; if (state.lineupEdited) delete state.lineupEdited.me;
   var t = teamById(id); if (!t) return false;
   if (state.roster.length) meToTeam();
   state.roster = t.roster.slice(); state.myName = t.name; state.example = false; state.manual = Object.assign({}, t.manual || {}); state.lineupMode = t.manual && Object.keys(t.manual).length ? (t.lineupMode || "manual") : "auto"; state.manualW = Object.assign({}, t.manualW || {}); state.combos = (t.combos || []).slice();
@@ -5943,7 +5945,7 @@ function renderSchedule(mine) {
 }
 function manualFromOptWeek(players, w) { var m = {}; weekBestLineup(players, w).lineup.forEach(function (l) { if (l.ev) m[l.key] = l.ev.p.id; }); return m; }
 function setTeamWeekMap(tid, w, map) {
-  if (tid !== "me") { state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now(); }
+  state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now();   /* the visitor's own row is stamped under "me" */
   if (w === CUR) { if (tid === "me") { state.manual = map; state.lineupMode = "manual"; state.h2hMine = "manual"; } else { var t = teamById(tid); if (t) { t.manual = map; t.lineupMode = "manual"; } } return; }
   if (tid === "me") { state.manualW = state.manualW || {}; if (map) state.manualW[w] = map; else delete state.manualW[w]; }
   else { var t2 = teamById(tid); if (!t2) return; t2.manualW = t2.manualW || {}; if (map) t2.manualW[w] = map; else delete t2.manualW[w]; }
@@ -5961,7 +5963,7 @@ function bindSchedule(el) {
     Object.keys(map).forEach(function (kk) { if (map[kk] === v) delete map[kk]; }); if (v) map[k] = v; else delete map[k];
     setTeamWeekMap(tid, w, map); save(); renderLeague();
   }; });
-  Array.prototype.forEach.call(el.querySelectorAll("[data-schreset]"), function (b) { b.onclick = function () { var tid = b.getAttribute("data-schreset"); if (tid !== "me") { state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now(); } if (w === CUR) { if (tid === "me") { state.lineupMode = "auto"; state.h2hMine = "best"; } else { var t = teamById(tid); if (t) t.lineupMode = "auto"; } } else setTeamWeekMap(tid, w, null); save(); renderLeague(); }; });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-schreset]"), function (b) { b.onclick = function () { var tid = b.getAttribute("data-schreset"); state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now(); if (w === CUR) { if (tid === "me") { state.lineupMode = "auto"; state.h2hMine = "best"; } else { var t = teamById(tid); if (t) t.lineupMode = "auto"; } } else setTeamWeekMap(tid, w, null); save(); renderLeague(); }; });
   Array.prototype.forEach.call(el.querySelectorAll("[data-edl]"), function (b) { b.onclick = function () { state.edTeam = b.getAttribute("data-edl"); renderLeague(); var n = $("#edDone"); if (n) n.scrollIntoView({ block: "center" }); }; });
   var add = $("#schAdd"); if (add) add.onclick = function () { (state.schedule[w] = state.schedule[w] || []).push(["", ""]); save(); renderLeague(); };
   var auto = $("#schAuto"); if (auto) auto.onclick = function () { var games = state.schedule[w] = state.schedule[w] || [], used = {}; games.forEach(function (g) { used[g[0]] = 1; used[g[1]] = 1; }); var free = allTeamIds().filter(function (id) { return !used[id]; }); for (var i = free.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = free[i]; free[i] = free[j]; free[j] = t; } while (free.length >= 2) games.push([free.shift(), free.shift()]); save(); renderLeague(); };
@@ -6403,7 +6405,12 @@ bindFind(); bindSeasonSwitch(); var pcx = document.getElementById('pcardClose');
       var localById = {}; state.teams.forEach(function (t) { localById[t.id] = t; });
       var mergeLineup = function (fileT) { var loc = localById[fileT.id]; var editedAt = (state.lineupEdited || {})[fileT.id] || 0, fileAt = PRESET.lineupsAsOf || PRESET.leagueFileVersion || 0; if (!loc || !loc.manual || !Object.keys(loc.manual).length || editedAt <= fileAt) return { manual: fileT.manual || {}, manualW: fileT.manualW || {}, lineupMode: fileT.lineupMode || "auto" }; var man = {}; Object.keys(loc.manual).forEach(function (k) { if (fileT.roster.indexOf(loc.manual[k]) >= 0) man[k] = loc.manual[k]; }); Object.keys(fileT.manual || {}).forEach(function (k) { if (!man[k] && fileT.roster.indexOf(fileT.manual[k]) >= 0 && Object.keys(man).map(function (x) { return man[x]; }).indexOf(fileT.manual[k]) < 0) man[k] = fileT.manual[k]; }); return { manual: man, manualW: loc.manualW && Object.keys(loc.manualW).length ? loc.manualW : (fileT.manualW || {}), lineupMode: loc.lineupMode || fileT.lineupMode || "auto" }; };
       var fileDoc = { v: PRESET.leagueFileVersion, teams: PRESET.teams.map(function (t) { var ml = mergeLineup(t); return { id: t.id, name: t.name, roster: t.roster, stance: t.stance, manual: ml.manual, manualW: ml.manualW, lineupMode: ml.lineupMode }; }), schedule: PRESET.schedule, standings: PRESET.standings, hist: hist, histAuto: state.histAuto || {}, slots: PRESET.slots, scoring: PRESET.scoring, playoffSpots: PRESET.playoffSpots, regEnd: PRESET.regEnd, custom: state.custom || [] };
-      if (!(state.leagueV > fileDoc.v)) { var keepV = state.leagueV; applyLeague(fileDoc); state.leagueV = Math.max(keepV || 0, fileDoc.v); }
+      if (!(state.leagueV > fileDoc.v)) {
+        var keepV = state.leagueV, took = applyLeague(fileDoc); state.leagueV = Math.max(keepV || 0, fileDoc.v);
+        /* the visitor's own team: the file's lineup replaces theirs unless they changed it after the file's lineups were written */
+        var mineFile = took && state.myName ? PRESET.teams.filter(function (t) { return t.name === state.myName; })[0] : null;
+        if (mineFile && mineFile.manual && Object.keys(mineFile.manual).length && ((state.lineupEdited || {}).me || 0) <= (PRESET.lineupsAsOf || 0)) { var mm = {}; Object.keys(mineFile.manual).forEach(function (k) { if (mineFile.roster.indexOf(mineFile.manual[k]) >= 0) mm[k] = mineFile.manual[k]; }); state.manual = mm; state.lineupMode = mineFile.lineupMode || "manual"; }
+      }
       state.leagueFileV = PRESET.leagueFileVersion; state.standingsVersion = PRESET.standingsVersion || state.standingsVersion; save();
       return;
     }

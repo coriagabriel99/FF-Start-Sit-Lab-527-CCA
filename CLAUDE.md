@@ -89,6 +89,8 @@ D/ST points are not part of the morning update: the stored D/ST numbers cannot b
 ## League rules the code depends on
 
 - The commissioner edits lineups in Setup → League schedule; those edits are time-stamped in `state.lineupEdited[teamId]` and beat the baked `PRESET` lineup only if newer than `PRESET.lineupsAsOf`. When baking new lineups into `PRESET`, set `lineupsAsOf` to now so the file wins.
+- A visitor's own team follows the same rule (since 2026-12-10): changes on My team and on their own row in Setup are stamped in `state.lineupEdited.me` (`stampMyLineup()`), and a lineup baked later than that replaces their picks when the file is adopted. Before this a visitor's own picks always won, so owners kept seeing an old lineup with dropped players in it.
+- When the commissioner types rosters, they are in ESPN's order: the first nine names are the starters (QB, RB, RB, WR, WR, TE, FLEX, D/ST, K), then the bench, with injured-reserve players named last. Every team has 16 active players plus injured reserve, so a list of 15 is missing a name: keep the player the file already had in that slot and tell him. The page has no league-wide injured-reserve list; those players simply stay on the roster.
 - A shared league document older than `PRESET.leagueFileVersion` is ignored (`applyLeague`). Bump `leagueFileVersion` on every data change so browsers adopt the new file.
 - Past weeks with `histEdited` are protected from overwrite.
 - Standings ordering: wins, then points for.
