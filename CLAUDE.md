@@ -113,6 +113,39 @@ D/ST points are not part of the morning update: the stored D/ST numbers cannot b
 - Customize → Colors: with an NFL team's colors picked, the checkbox sets `state.palette.logo`, which shows that team's logo behind the header (`#heroLogo`) and the page (`#bgLogo`). `applyTeamLogo()` runs at the end of `applyPalette()`. The option is off unless the user turns it on.
 - All of these images come from `a.espncdn.com` through `espnHeadshotUrl()` / `espnLogoUrl()`. Keep requests small (`loading="lazy"`, sized URLs) and never add image files to the repo.
 
+## Getting around, and how much a page shows (since 2026-12-10)
+
+The commissioner asked for navigation that people can follow and pages that do not overwhelm ("i want people to be able to comprehend and not feel overwhelmed"). Keep to these when adding or changing a page.
+
+- **Main tabs** (`#groupNav`): big, with a line of text, on Home and on a menu (`body.nav-big`); one slim row inside a page (`body.nav-slim`, set by `setNavMode()`). Setup, Customize and About are small icons there (`.util`). On phones the bar at the bottom (`#bottomBar`: Home, My team, Players, Games, More) replaces the main tabs in the 2026 season; More lists the rest in a sheet.
+- **Menus**: Players and League open a menu of tiles instead of a long row of tabs (`HUBS`, `showHub(groupId)`, `openGroup(groupId)`). Inside one of their pages, `#subNav` starts with the dark back button ("◀ Players menu") and shows only the pages of the same group. The League page's own row of twelve buttons is hidden.
+- **One line per page**: `PAGE_INFO[pageKey] = [icon, name, what the page is for]` feeds the tiles, the sub-tabs and the line under them (`#pageWhat`). A new page needs an entry there, in `HUBS` if it belongs to Players or League, and in `SEARCH_INDEX`.
+- **`tidyPage()`** runs after every render (from `freezeNameColumns()`), on every page except Home, Setup, Customize and About:
+  - a note longer than 170 characters folds behind a link: “How this works” before the table, “About these numbers” after it; an icon legend folds behind “What the icons mean”. Write the explanation as a normal `<p class="note">`; do not add the link by hand.
+  - **Simple view**: `SIMPLE_COLS[pageKey]` lists the headings a table keeps (`SIMPLE_PHONE` for phones, where the table is also fitted to the screen). The switch “Simple / All numbers” is added above the table and remembered per page in `state.ui.all`. A table that is missing one of the listed headings gets no Simple view, so when a heading on one of those pages is renamed or removed, change the list too.
+  - number headings are right-aligned over number columns (`alignHeads`).
+- **Long lists** show 25 rows, then “Show 50 more” / “Show all” (`ROW_LIMIT`, `limitRows`; sorting keeps the limit). `data-nolimit` on a table switches it off.
+- **Lineup rows** carry one line (`verdictLine(ev, alt)`: Start / Second look / Check before kickoff / Out, with the matchup in words); the reasoning opens under “Why” (`whyFold`).
+- **Who should I start?** explains the pick: `projParts(ev)` splits a projection into its pieces in points (scoring level, opponent, team's projected points, weather, role, share of the work, small adjustments, injury) and `whyBetter(ea, eb)` turns the differences into sentences and the side-by-side table. If the formula in `evalPlayerRaw` changes, change `projParts` with it.
+- Sentences shown to people say “projected to score”, not “implied team total” or “Vegas line”.
+- The first `<li>` of `introCard()` must keep starting with `'<li><b>Setup</b> (⚙️)`: the build finds that line to swap it in the blank copy.
+
+### Phones and fit (second pass, 2026-12-10)
+
+Every page was photographed at computer and phone width and gone through; these rules came out of it. Check a new or changed page at 390 px as well as on a computer.
+
+- **No page may be wider than the phone screen.** A box inside `.grid2`, `.list3` or `.home-grid` may shrink (`min-width: 0`), so a wide table scrolls inside its `.tablewrap`; a table outside a `.tablewrap` must fit.
+- **Sort arrows** sit beside the heading, never on it: left of a number heading (`th.num`), right of the others. Headings may break onto a second line on phones, so a number column is as wide as its numbers.
+- **Name cells on phones** (`td .name`) flow like a short paragraph: badge, photo, name, team, owner, tags. Do not rebuild them as one item per line.
+- **`SIMPLE_PHONE`** now also covers By week and most League tables. Its column widths come from the heading (`#` 40 px, Slot/Seed 56 px, a longest word of up to 8 letters 64 px, longer 84 px); the name column takes the rest.
+- **Week pickers** carry `aria-label="Week"`: they wrap on a computer and become an even grid of numbers on a phone. A new picker needs the label.
+- **Ring charts**: one drawing, `donutSvg()`. On phones it draws the ring alone with the names in a list underneath (`.ringlegend`); the line that does not fit in the hole goes above the ring (`.ringcap`). `playerStatsChart()` has a phone drawing too (week numbers only, no number on each point). Both decide by `window.innerWidth <= 720` when they draw.
+- **Sentences in a table cell** keep a readable width (`proseCells()` in `tidyPage`, and `min-width` on the cell). Cut a long note with `clipSentences(text, max)` or `clipWords(text, max)`, never with `.slice()`, which stops in the middle of a word.
+- **Waiver wire “Why”** shows the first two reasons; the rest opens under “More”.
+- **Matchup rows** in League history and the Setup schedule editor use `.row.hmatch` (two team pickers, scores, Remove): one line on a computer, two stacked lines on a phone.
+- **Sub-tabs on phones**: the back-to-menu button stays pinned at the left and the open page's tab is scrolled into view (`renderNav`).
+- **Home “Lineup check”** compares who starts, not which slot each player sits in: the same nine players in different slots is not a difference.
+
 ## Testing
 
 `node tools/check.js` is the standard check (see Files); it uses Playwright, which Claude cloud sessions already have (elsewhere: `npm install playwright`). Playwright screenshots for visual checks.
