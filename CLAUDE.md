@@ -6,7 +6,7 @@ Single-file fantasy-football tool for the ESPN league **527 CCA** (10 teams, 1 Q
 
 | File | What it is |
 |---|---|
-| `start-sit-week10-v2.html` | **The master. Edit only this file.** All HTML, CSS, JS and embedded data (~6,300 lines, 2.3 MB). |
+| `start-sit-week10-v2.html` | **The master. Edit only this file.** All HTML, CSS, JS and embedded data (~7,300 lines, 2.4 MB). |
 | `index.html` | Built copy served by GitHub Pages. Identical to the master except `ASK_ENABLED = false`. Never hand-edit; run the build. |
 | `start-sit-lab-blank.html` | Built copy with the league data stripped out, for other leagues. Never hand-edit. |
 | `tools/build.py` | `python3 tools/build.py` — regenerates both built copies from the master. Run it after every change. |
@@ -42,7 +42,7 @@ Every dataset is a top-level `var NAME = …;` statement. Most are one long line
 | `MARKET` | Trade values `{slug: [now, prev]}`; re-rank after every week. |
 | `ACC_PAST` | Projection-vs-actual backtest rows per week. |
 | `SEED_HIST`, `SEED_VERSION` | Past lineups by week for every team; bump `SEED_VERSION` when it changes. |
-| `PRESET` (line ~834, one line) | The league: `teams[]` (id, name, roster, manual lineup, lineupMode), `schedule`, `standings`, `hist`, `leagueFileVersion`, `lineupsAsOf`, `standingsVersion`. |
+| `PRESET` (line ~1370, one line) | The league: `teams[]` (id, name, roster, manual lineup, lineupMode), `schedule`, `standings`, `hist`, `leagueFileVersion`, `lineupsAsOf`, `standingsVersion`. |
 | `DRAFT_NOTES` *(multi-line)*, `DRAFT_REPL`, `DRAFT_POS_WEIGHT` | 2027 draft board (2026 stats only, one-QB pricing). |
 | `ASK_ENABLED`, `SETUP_OWNER` | Build flags. Leave them as they are in the master. |
 
@@ -112,6 +112,20 @@ D/ST points are not part of the morning update: the stored D/ST numbers cannot b
 - Team logos: `teamLogo(t)` goes before the team badge wherever a full team name is shown (Home games and Next kickoff, the NFL offenses table, the Strength of schedule table). The badge stays; the logo is extra.
 - Customize → Colors: with an NFL team's colors picked, the checkbox sets `state.palette.logo`, which shows that team's logo behind the header (`#heroLogo`) and the page (`#bgLogo`). `applyTeamLogo()` runs at the end of `applyPalette()`. The option is off unless the user turns it on.
 - All of these images come from `a.espncdn.com` through `espnHeadshotUrl()` / `espnLogoUrl()`. Keep requests small (`loading="lazy"`, sized URLs) and never add image files to the repo.
+
+## The Broadcast look (since 2026-12-10)
+
+The commissioner picked this look from three previews ("i kinda like broadcast") and asked for it on the real site. It is the last block of the style sheet ("Broadcast look (December 2026)"); it sits on top of the older layers, so change the look there and not in the layers above it.
+
+- **Colors are tokens.** Black band, red for whatever is selected, yellow for the highlight: `--band` / `--band-ink` / `--band-muted` (ticker, score band, the phone bar), `--accent` / `--accent-ink` (red), `--hero-pop` (your number and the win-chance tag in the band), `--pop` / `--pop-ink` (highlight marks such as “You were here last”), `--strip` / `--strip-ink` (table headings). The dark version has its own values (a brighter red with dark text on it, so red links read on dark boxes). Do not write these colors as plain hex codes in new rules.
+- **Customize → Colors still works.** “Broadcast” is the default preset (no variables of its own); “Gold and navy” keeps the colors the site had before. For a preset, a team's colors or a picked accent, `applyPalette()` sets `--band` (the accent darkened until white text reads on it), `--hero-pop` and `--pop`. A new token that depends on the accent needs a line there and in the list of properties it clears.
+- **Lettering.** Headings, tabs, buttons, table headings and numbers use `var(--display)` (Oswald); sentences use `var(--text)` (Inter). Oswald is stored inside the style sheet as three `@font-face` blocks of base64 (Latin letters, weights 500, 600 and 700; SIL Open Font License, credited in the comment above them and in About → Credits), so no font file is added to the repo. Inter comes from the Google Fonts link in the head. Capitals come from CSS (`text-transform`): write headings in normal sentence case. A new big number gets `font-family: var(--display)`, never a font name.
+- **Table headings** are dark with light text on every table (`--strip` / `--strip-ink`). Do not give a heading `color: var(--ink)`: in this look that is black on black. `node tools/check.js` does not catch that; look at the page.
+- **Games ticker** (`#ticker`, `renderTicker()`, called from `renderScorebug()`): this week's games with logos and badges across the very top, kickoff in the picked zone, a yellow line under the games your starters play in, finished games dimmed. A click opens Matchups. Hidden in the 2027 season.
+- **Score band** (`header.top`, `renderScorebug()`): both teams, the two totals and the chance to win. On Home (`body.at-home`, set by `setNavMode()`) it is tall and shows both starting lineups as round photos (`faceBtn(p, cls, px)`: headshot, or team logo for a D/ST; a click opens the player card). Every other page gets the short band. The page title (`header.top h1`) shows only when there is no score to show (no team picked yet, or the 2027 season). The long paragraph in the header is not shown in the band; About repeats it under “What is in this build”.
+- **Lineup picks** (My team → Lineup, “Set my own lineup”): each picker sits in a `.pick` row with the starter's photo and team. On phones the photo goes under the slot badge instead (`td.slotface`), so the picker keeps the width of the player column.
+- **Shapes.** Corners are 3–4 px, boxes carry a 4 px rule on top (`.panel`), cards and tabs a thick rule underneath; no shadows.
+- After a change to the look, check the light and the dark version and at least one team's colors, on a computer and at 390 px.
 
 ## Getting around, and how much a page shows (since 2026-12-10)
 
