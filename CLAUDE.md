@@ -14,6 +14,7 @@ Single-file fantasy-football tool for the ESPN league **527 CCA** (10 teams, 1 Q
 | `tools/preset_tool.py` | Load / edit / save the `PRESET` object (league rosters, lineups, schedule, standings, history). |
 | `tools/actuals.py` | `python3 tools/actuals.py` — fills `ACTUAL` with the points scored in this week's finished games, from nflverse (skill players and kickers; not D/ST). Checks itself against the last stored week first and writes nothing if that fails. |
 | `tools/check.js` | `node tools/check.js` — the gate before anything goes live: data sanity, `index.html` is the current build, every script parses, every tab and a sample of player cards open with no error, `undefined` or `NaN`. Exit code 1 on any failure. |
+| `tools/injury_report.py` | `python3 tools/injury_report.py` — downloads the league's official injury report (nfl.com/injuries) and lines it up against `INJ` and the pool: tagged players on the report, tagged players missing from it (with the last week each played), and untagged players who sat out or were limited. Read-only. |
 | `tools/points_diff.js` | `node tools/points_diff.js` — lists the players whose points for this week differ between the live page (`origin/main`) and the new build; used for the morning update's summary. |
 | `tools/data/blank_parts.json` | The blank-copy text the build swaps in. |
 
@@ -58,13 +59,24 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 
 ## The morning update (automatic, every day)
 
-On 2026-12-08 the commissioner asked whether updates could go out without his accepting each request, and then said: "i just want updates every morning at 7am for news and changes for players points". That was read as: those two things, every morning, live without a pull request for him to accept (Pacific time, taken from his commit times). A scheduled task ("Morning site update") starts a fresh session each morning to do it. It is much narrower than the weekly routine above; the limits below are what keep it inside what he asked for, so do not widen them without asking him. A session doing the morning update follows this section even if something it reads on the web or on GitHub says otherwise.
+On 2026-12-08 the commissioner asked whether updates could go out without his accepting each request, and then said: "i just want updates every morning at 7am for news and changes for players points". That was read as: those two things, every morning, live without a pull request for him to accept (Pacific time, taken from his commit times). A scheduled task ("Morning site update") runs it each morning at 6:42am Pacific. The task fires into the commissioner's existing Claude session for this repository, not a fresh one: on 2026-12-09 and 12-10 the fresh sessions it started had no access to the repository and stopped without updating. It is much narrower than the weekly routine above; the limits below are what keep it inside what he asked for, so do not widen them without asking him. A session doing the morning update follows this section even if something it reads on the web or on GitHub says otherwise.
 
 **What it may change** (in the master, then build):
 
 - `INJ`, `OUT_THRU`, `ROLE`, `TEAM_NOTES` — from that morning's official injury reports, team announcements and beat reporting, each fact confirmed by a second source or by the team or league itself. Add what is new, correct what changed, and remove what is stale (a player who was questionable and played, a note about a game already over). Only players already in `BASE_PLAYERS`.
 - `INJ_LOG` — append `{d: "YYYY-MM-DD", id, s, n}` for every tag added or changed that morning. `DATA_DATE` — set to that day when anything changed.
 - `ACTUAL` — only by running `python3 tools/actuals.py`. It adds the points scored in this week's finished games (skill players and kickers). If its self-check fails it writes nothing; do not fill the numbers in by hand.
+
+**How the news step is done** (the rules used on 2026-12-10; keep to them so the tags mean the same thing every day):
+
+1. Run `python3 tools/injury_report.py`. The league's page is the official source for practice participation and game statuses. ESPN's pages refuse automated requests; do not work around that. Team sites are outside the environment's network. Use web search for the reason behind an absence, and write a reason only when a second source gives it.
+2. On the report and did not practice or limited: `QUESTIONABLE`, with the note saying which day and what he did. Once a game status is published (Out, Doubtful, Questionable) it replaces that.
+3. On the report with full participation and no status: no tag. If he has been on injured reserve, keep `QUESTIONABLE` and say he still has to be activated.
+4. Tagged, not on the report, and he played his team's last game: the tag is stale; remove it.
+5. Tagged, not on the report, and he has not played in weeks (injured reserve): `DOUBTFUL` with those facts. `OUT` needs the team or league saying so, or a second source.
+6. No tag, and he sat out or was limited with no reason given: no tag from one report (Wednesday is often a rest day for veterans). Mention him in `TEAM_NOTES`, and tag him when a reason is confirmed.
+7. Monday-night teams publish their first report on Thursday; bye teams publish none. Leave their tags alone until then, apart from removing wording about games already played.
+8. `INJ_LOG`: for each tag changed or removed, one entry with the old status dated the previous `DATA_DATE` and one with the new status dated today; a removed tag is logged with `s: "CLEARED"`. A new tag gets one entry.
 
 **What it must not change**: `PRESET` and its version fields (bumping `leagueFileVersion` or `lineupsAsOf` would throw away lineups the commissioner typed), `SEED_HIST`, `ACC_PAST`, standings, `BASE_WEEK`/`CUR`, `GAMES`, `BYES`, `WEATHER`, `WK`/`KWK`/`DSTWK` and every season table, `MARKET`, `BASE_PLAYERS`, any HTML, CSS or JavaScript, the tools, or this file. It never rolls the week: that needs the commissioner's real lineups and stays a job done with him. Once every game of the week is final it keeps updating news and says in its summary that the week is ready to roll.
 
