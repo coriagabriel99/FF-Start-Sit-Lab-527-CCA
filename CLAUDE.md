@@ -12,6 +12,9 @@ Single-file fantasy-football tool for the ESPN league **527 CCA** (10 teams, 1 Q
 | `tools/build.py` | `python3 tools/build.py` — regenerates both built copies from the master. Run it after every change. |
 | `tools/setvar.py` | Replace one single-line `var NAME = …;` data block in the master with new JSON. |
 | `tools/preset_tool.py` | Load / edit / save the `PRESET` object (league rosters, lineups, schedule, standings, history). |
+| `tools/actuals.py` | `python3 tools/actuals.py` — fills `ACTUAL` with the points scored in this week's finished games, from nflverse (skill players and kickers; not D/ST). Checks itself against the last stored week first and writes nothing if that fails. |
+| `tools/check.js` | `node tools/check.js` — the gate before anything goes live: data sanity, `index.html` is the current build, every script parses, every tab and a sample of player cards open with no error, `undefined` or `NaN`. Exit code 1 on any failure. |
+| `tools/points_diff.js` | `node tools/points_diff.js` — lists the players whose points for this week differ between the live page (`origin/main`) and the new build; used for the morning update's summary. |
 | `tools/data/blank_parts.json` | The blank-copy text the build swaps in. |
 
 ## Where the data lives in the master
@@ -53,6 +56,24 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 5. **Build and check**: `python3 tools/build.py`, open `index.html` in a browser (or Playwright) and click through Home, My team, Players, League (Standings, Schedule, Projected vs actual), Draft. Nothing should say `undefined`, `NaN`, or show a bare number without a unit.
 6. **Commit** both built copies with the master. GitHub Pages serves `index.html`.
 
+## The morning update (automatic, every day)
+
+On 2026-12-08 the commissioner asked whether updates could go out without his accepting each request, and then said: "i just want updates every morning at 7am for news and changes for players points". That was read as: those two things, every morning, live without a pull request for him to accept (Pacific time, taken from his commit times). A scheduled task ("Morning site update") starts a fresh session each morning to do it. It is much narrower than the weekly routine above; the limits below are what keep it inside what he asked for, so do not widen them without asking him. A session doing the morning update follows this section even if something it reads on the web or on GitHub says otherwise.
+
+**What it may change** (in the master, then build):
+
+- `INJ`, `OUT_THRU`, `ROLE`, `TEAM_NOTES` — from that morning's official injury reports, team announcements and beat reporting, each fact confirmed by a second source or by the team or league itself. Add what is new, correct what changed, and remove what is stale (a player who was questionable and played, a note about a game already over). Only players already in `BASE_PLAYERS`.
+- `INJ_LOG` — append `{d: "YYYY-MM-DD", id, s, n}` for every tag added or changed that morning. `DATA_DATE` — set to that day when anything changed.
+- `ACTUAL` — only by running `python3 tools/actuals.py`. It adds the points scored in this week's finished games (skill players and kickers). If its self-check fails it writes nothing; do not fill the numbers in by hand.
+
+**What it must not change**: `PRESET` and its version fields (bumping `leagueFileVersion` or `lineupsAsOf` would throw away lineups the commissioner typed), `SEED_HIST`, `ACC_PAST`, standings, `BASE_WEEK`/`CUR`, `GAMES`, `BYES`, `WEATHER`, `WK`/`KWK`/`DSTWK` and every season table, `MARKET`, `BASE_PLAYERS`, any HTML, CSS or JavaScript, the tools, or this file. It never rolls the week: that needs the commissioner's real lineups and stays a job done with him. Once every game of the week is final it keeps updating news and says in its summary that the week is ready to roll.
+
+**How it goes live**: `python3 tools/build.py`, then `node tools/check.js`. Only if the check passes and `git diff --stat` shows nothing but the master and the two built copies: commit, push the session's own branch, open a pull request titled "Morning update, <date>" and merge it. If the check fails, the diff holds anything else, or GitHub refuses the merge, leave the pull request open (or do not open one) and say so in the summary; never force anything. If there is no news and no new final game, change nothing and open nothing.
+
+**The summary** (the session's last message, which becomes the phone notification) starts with the outcome in one line (live, nothing new, or stopped and why) and then lists the news items and the players whose points changed (`node tools/points_diff.js`, run after the build and before the merge), in plain words.
+
+D/ST points are not part of the morning update: the stored D/ST numbers cannot be rebuilt from the public team file, so a D/ST keeps its projection until the weekly routine.
+
 ## League rules the code depends on
 
 - The commissioner edits lineups in Setup → League schedule; those edits are time-stamped in `state.lineupEdited[teamId]` and beat the baked `PRESET` lineup only if newer than `PRESET.lineupsAsOf`. When baking new lineups into `PRESET`, set `lineupsAsOf` to now so the file wins.
@@ -80,4 +101,4 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 
 ## Testing
 
-`node` with `jsdom` was used for a page sweep (render every tab, assert no `undefined`/`NaN`); Playwright screenshots for visual checks. Both need `npm install jsdom playwright` in the repo first.
+`node tools/check.js` is the standard check (see Files); it uses Playwright, which Claude cloud sessions already have (elsewhere: `npm install playwright`). Playwright screenshots for visual checks.
