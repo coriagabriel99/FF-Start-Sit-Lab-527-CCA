@@ -20,6 +20,11 @@ Rows already in ACTUAL for this week that the rebuild does not produce
 A game counts as finished only when nflverse has both its final score and
 player rows for both teams, so a half-posted game is never written as zeros.
 
+Also fills `SCORES` with the final score of every finished game through
+this week: SCORES[week][home team] = [away points, home points], with a
+third item 1 when the game went to overtime. The ticker and the games tab
+show them.
+
 Self-check: the last finished week is rebuilt the same way and compared
 with the rows stored in WK and KWK. If fewer than 97% of the player rows or
 90% of the kicker rows come out identical, nothing is written and the exit
@@ -109,12 +114,13 @@ def load(paths, pool, espn):
             stat[(s, w)] = [w, round(num(r, "fantasy_points_ppr") + 1e-9, 2), int(num(r, "carries")), int(num(r, "receptions")),
                             int(num(r, "targets")), opp, int(num(r, "passing_tds")), snap.get((s, w))]
             played[(s, w)] = code(r["team"])
-    final = {}
+    final, scores = {}, {}
     for g in rows(paths["games"]):
-        if g["season"] != str(SEASON) or g["game_type"] != "REG" or g["home_score"] == "" or g["away_score"] == "": continue
+        if g["season"] != str(SEASON) or g["game_type"] != "REG" or g["home_score"] in ("", "NA") or g["away_score"] in ("", "NA"): continue
         a, h, w = code(g["away_team"]), code(g["home_team"]), int(g["week"])
         final[(a, w)], final[(h, w)] = h, a
-    return pos, team, stat, played, final, teams_with_rows
+        scores[(w, h)] = [int(float(g["away_score"])), int(float(g["home_score"]))] + ([1] if (g.get("overtime") or "0") not in ("0", "NA") else [])
+    return pos, team, stat, played, final, teams_with_rows, scores
 
 
 def self_check(week, pos, stat, WK, KWK):
@@ -147,12 +153,15 @@ def main():
     pool, espn = setvar.get("BASE_PLAYERS"), setvar.get("ESPN_IDS")
     WK, KWK, old = setvar.get("WK"), setvar.get("KWK"), setvar.get("ACTUAL")
     with tempfile.TemporaryDirectory() as folder:
-        pos, team, stat, played, final, posted = load(download(folder), pool, espn)
+        pos, team, stat, played, final, posted, scores = load(download(folder), pool, espn)
     if not self_check(week - 1, pos, stat, WK, KWK):
         sys.exit(2)
     if "--check" in args:
         return
     dry = "--dry" in args
+    old_scores, new_scores = setvar.get("SCORES"), {}
+    for (w, h) in sorted(scores):
+        if w <= week: new_scores.setdefault(str(w), {})[h] = scores[(w, h)]
     if "--week" in args:
         week, dry, old = int(args[args.index("--week") + 1]), True, {}
     done = sorted({t for (t, w) in final if w == week and (t, w) in posted and (final[(t, w)], w) in posted})
@@ -175,10 +184,15 @@ def main():
     top = sorted(((new[s][1], s) for s in added + changed if new[s][1]), reverse=True)[:25]
     for pts, s in top: print("  %-28s %6.2f points" % (s, pts))
     for s in changed: print("  changed %-22s %s -> %s points" % (s, old[s][1], new[s][1]))
-    if dry or merged == old:
+    count = lambda d: sum(len(v) for v in d.values())
+    print("actuals: final scores for %d games through Week %d (%d stored before)" % (count(new_scores), max([int(w) for w in new_scores] or [0]), count(old_scores)))
+    wrote = False
+    if not dry and merged != old:
+        setvar.put("ACTUAL", merged); wrote = True
+    if not dry and new_scores != old_scores:
+        setvar.put("SCORES", new_scores); wrote = True
+    if not wrote:
         print("actuals: nothing written" + ("" if dry else " (no change)"))
-        return
-    setvar.put("ACTUAL", merged)
 
 
 if __name__ == "__main__":

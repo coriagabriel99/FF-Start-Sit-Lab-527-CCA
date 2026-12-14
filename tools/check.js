@@ -69,6 +69,11 @@ function dataChecks(okOutside) {             // runs inside the page, on the mas
     if (!pool[id]) out.push('ACTUAL names a player who is not in the pool: ' + id);
     if (!Array.isArray(r) || r.length !== 9 || r[0] !== BASE_WEEK || typeof r[1] !== 'number' || !isFinite(r[1]) || !TEAM_NAMES[r[5]]) out.push('ACTUAL row is not [week, points, carries, catches, targets, "OPP", passing TDs, snap %, team] for this week: ' + id); });
   GAMES.forEach(g => { if (!TEAM_NAMES[g[0]] || !TEAM_NAMES[g[1]]) out.push('GAMES has an unknown team: ' + g[0] + ' at ' + g[1]); });
+  if (typeof SCORES !== 'object' || !SCORES) out.push('SCORES is missing');
+  else { Object.keys(SCORES).forEach(w => { if (!(+w >= 1 && +w <= BASE_WEEK)) out.push('SCORES has a week that is not played yet: ' + w);
+      Object.keys(SCORES[w]).forEach(h => { const s = SCORES[w][h], n = x => typeof x === 'number' && x >= 0 && x === Math.round(x);
+        if (!TEAM_NAMES[h] || !Array.isArray(s) || s.length < 2 || s.length > 3 || !n(s[0]) || !n(s[1])) out.push('SCORES entry is not "HOME": [away points, home points] in Week ' + w + ': ' + h); }); });
+    Object.keys(SCORES[BASE_WEEK] || {}).forEach(h => { if (!GAMES.some(g => g[1] === h)) out.push('SCORES names a home team with no home game this week: ' + h); }); }
   allPlayers().forEach(p => { const e = evalPlayer(p); if (typeof e.proj !== 'number' || !isFinite(e.proj) || typeof e.val !== 'number' || !isFinite(e.val)) out.push('projection is not a number for ' + p.id); });
   return out;
 }
