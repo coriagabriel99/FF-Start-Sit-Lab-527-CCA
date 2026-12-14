@@ -1106,7 +1106,7 @@ header.top .sub { display: none; }
 #scorebug .sbst.right { justify-content: flex-end; }
 #scorebug .sbst button { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; border-radius: 50%; flex: none; }
 #scorebug .sbst img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center top; background: #2a2c33; border: 2px solid #3a3d46; display: block; }
-#scorebug .sbst img.logo { object-fit: contain; background: #f5f8fc; padding: 4px; box-sizing: border-box; }
+#scorebug .sbst img.logo { object-fit: contain; padding: 5px; box-sizing: border-box; }   /* same dark circle as the players; faceBtn asks for the logo drawn for a dark background */
 #scorebug .sbst button:hover img, #scorebug .sbst button:focus-visible img { border-color: var(--hero-pop); }
 #scorebug .sbstlab { align-self: center; text-align: center; font-family: var(--display); font-weight: 500; text-transform: uppercase; letter-spacing: .1em; font-size: 12.5px; color: var(--band-muted); padding-top: 12px; }
 /* every page but Home: a short band */
@@ -2854,7 +2854,7 @@ function playerInitials(p) {
   return ((w[0] || "").charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : "")).toUpperCase();
 }
 function espnHeadshotUrl(id, w, h) { return 'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/' + id + '.png&w=' + w + '&h=' + h; }
-function espnLogoUrl(t, px) { return 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/' + (ESPN_TEAM[t] || String(t).toLowerCase()) + '.png&w=' + px + '&h=' + px; }
+function espnLogoUrl(t, px, dark) { return 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/' + (dark ? '500-dark' : '500') + '/' + (ESPN_TEAM[t] || String(t).toLowerCase()) + '.png&w=' + px + '&h=' + px; }   // dark: ESPN's drawing of the logo for a dark background
 /* Small versions for lists. Both drop out of the page if the image fails to load, leaving the name and badge as before. */
 function playerThumb(p) {
   var id = espnId(p), src = id ? espnHeadshotUrl(id, 80, 58) : (p.pos === "DST" && TEAM_NAMES[p.team] ? espnLogoUrl(p.team, 64) : '');
@@ -7055,8 +7055,8 @@ function setViewWeek(w) {
   updateWeekBar();
 }
 /* A round photo that opens the player's card: the headshot, or the team logo for a D/ST and for a player without a photo. */
-function faceBtn(p, cls, px) {
-  var id = espnId(p), src = id ? espnHeadshotUrl(id, 120, 87) : (TEAM_NAMES[p.team] ? espnLogoUrl(p.team, 96) : '');
+function faceBtn(p, cls, px, dark) {
+  var id = espnId(p), src = id ? espnHeadshotUrl(id, 120, 87) : (TEAM_NAMES[p.team] ? espnLogoUrl(p.team, 96, dark) : '');
   return src ? '<button type="button"' + (cls ? ' class="' + cls + '"' : '') + ' data-pcard="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="Player card for ' + esc(p.name) + '"><img' + (id ? '' : ' class="logo"') + ' src="' + esc(src) + '" width="' + px + '" height="' + px + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>' : '';
 }
 function renderScorebug() {
@@ -7073,7 +7073,7 @@ function renderScorebug() {
   el.innerHTML = '<div class="sbteam"><span class="sbname">' + esc(state.myName) + '</span><span class="sbrec">' + (me.g ? me.w + '-' + me.l + (me.t ? '-' + me.t : '') : 'no record yet') + (me.g ? ' · ' + f1(me.pf / me.g) + ' points per game' : '') + '</span><span class="sbscore">' + (fin ? f2(mePts) : f1(mePts)) + '<small>' + lab.toLowerCase() + '</small></span></div>' +
     '<div class="sbmid"><b>Week ' + CUR + '</b><small>' + weekDates(CUR) + '</small>' + (p != null && !fin ? '<span class="sbwin">' + Math.round(p * 100) + '% to win</span>' : (fin && oppPts != null ? '<span class="sbwin">' + (mePts > oppPts ? 'W' : mePts < oppPts ? 'L' : 'T') + '</span>' : '')) + '</div>' +
     (T ? '<div class="sbteam right"><span class="sbname">' + esc(T.name) + '</span><span class="sbrec">' + (so.g ? so.w + '-' + so.l + (so.t ? '-' + so.t : '') : '') + (so.g ? ' · ' + f1(so.pf / so.g) + ' points per game' : '') + '</span><span class="sbscore">' + (fin ? f2(oppPts) : f1(oppPts)) + '<small>' + lab.toLowerCase() + '</small></span></div>' : '<div class="sbteam right"><span class="sbname muted">No opponent set</span><span class="sbrec">pair the week under Setup → League schedule</span></div>');
-  var sbFaces = function (L) { return (L && L.lineup ? L.lineup : []).map(function (x) { return x.ev && x.ev.p ? faceBtn(x.ev.p, "", 44) : ''; }).join(""); };
+  var sbFaces = function (L) { return (L && L.lineup ? L.lineup : []).map(function (x) { return x.ev && x.ev.p ? faceBtn(x.ev.p, "", 44, true) : ''; }).join(""); };
   el.innerHTML += '<div class="sbst">' + sbFaces(Lm) + '</div><div class="sbstlab">Starting lineups</div><div class="sbst right">' + sbFaces(Lo) + '</div>';
   el.classList.toggle("fin", fin);
 }
