@@ -22,8 +22,8 @@ player rows for both teams, so a half-posted game is never written as zeros.
 
 Also fills `SCORES` with the final score of every finished game through
 this week: SCORES[week][home team] = [away points, home points], with a
-third item 1 when the game went to overtime. The ticker and the games tab
-show them.
+third item 1 when the game went to overtime. The games tab and the Home
+games list show them.
 
 Self-check: the last finished week is rebuilt the same way and compared
 with the rows stored in WK and KWK. If fewer than 97% of the player rows or
