@@ -1077,23 +1077,6 @@ h2 { font-size: 24px; }
 h3 { font-size: 18px; }
 .wrap { max-width: 1240px; padding-top: 0; }
 
-/* this week's games, across the very top (2026 season) */
-#ticker { display: flex; align-items: stretch; background: var(--band); color: var(--band-ink); font-size: 13.5px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; border-bottom: 1px solid var(--band-rule); }
-#ticker::-webkit-scrollbar { display: none; }
-#ticker[hidden] { display: none; }
-#ticker .lab { flex: 0 0 auto; display: flex; align-items: center; background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 15px; padding: 0 16px; position: sticky; left: 0; z-index: 1; }
-#ticker .g { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-right: 1px solid var(--band-rule); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-#ticker .g:hover { background: color-mix(in srgb, var(--band-ink) 9%, var(--band)); }
-#ticker .g .t { color: var(--band-muted); margin-right: 4px; }
-#ticker .g i { font-style: normal; color: var(--band-muted); }
-#ticker .g .tlogo { width: 22px; height: 22px; }
-#ticker .g .tm { margin: 0; }
-#ticker .g.mine { background: color-mix(in srgb, var(--band-ink) 7%, var(--band)); box-shadow: inset 0 -3px 0 var(--hero-pop); }
-#ticker .g.done { opacity: .62; }
-#ticker .g.done.scored { opacity: 1; }
-#ticker .g .sc { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; color: var(--band-muted); font-variant-numeric: tabular-nums; }
-#ticker .g .sc.w { color: var(--band-ink); }
-#ticker .g.scored .t { color: var(--band-ink); font-family: var(--display); text-transform: uppercase; letter-spacing: .05em; font-size: 12.5px; }
 
 /* the score band */
 header.top { background: var(--band); color: var(--band-ink); border-radius: 0; box-shadow: none; margin: 0; padding: 14px 28px 20px; }
@@ -1248,9 +1231,7 @@ td.slotface .pface img { width: 38px; height: 38px; }
 /* phones */
 @media (max-width: 720px) {
   .wrap { padding-left: 10px; padding-right: 10px; }
-  #ticker, header.top { margin-left: -10px; margin-right: -10px; }
-  #ticker .lab { font-size: 13px; padding: 0 10px; }
-  #ticker .g { padding: 7px 10px; }
+  header.top { margin-left: -10px; margin-right: -10px; }
   header.top, body:not(.at-home) header.top { padding: 10px 14px 14px; }
   #cloudBadge { display: none !important; }
   /* Home: the two sides stacked, each with its starters under it */
@@ -1302,7 +1283,6 @@ td.slotface .pface img { width: 38px; height: 38px; }
 <body>
 <div id="bgLogo" hidden aria-hidden="true"></div>
 <div class="wrap">
-  <div id="ticker" hidden></div>
   <header class="top">
     <div id="heroLogo" hidden aria-hidden="true"></div>
     <div>
@@ -7079,25 +7059,7 @@ function faceBtn(p, cls, px) {
   var id = espnId(p), src = id ? espnHeadshotUrl(id, 120, 87) : (TEAM_NAMES[p.team] ? espnLogoUrl(p.team, 96) : '');
   return src ? '<button type="button"' + (cls ? ' class="' + cls + '"' : '') + ' data-pcard="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="Player card for ' + esc(p.name) + '"><img' + (id ? '' : ' class="logo"') + ' src="' + esc(src) + '" width="' + px + '" height="' + px + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>' : '';
 }
-/* The strip across the very top: this week's games, kickoff in the picked zone; a game one of your starters plays in is underlined. Opens Matchups. */
-function renderTicker() {
-  var el = document.getElementById("ticker"); if (!el) return;
-  if (currentSeason() === "2027" || !GAMES.length) { el.hidden = true; el._sig = ""; return; }
-  var mine = {}, any = false;
-  try { if (state.roster.length && state.myName) teamWeekLineup("me", CUR).lineup.forEach(function (x) { if (x.ev && x.ev.p) { mine[x.ev.p.team] = 1; any = true; } }); } catch (e) {}
-  if (!any) (state.roster || []).forEach(function (id) { var p = playerById(id); if (p) mine[p.team] = 1; });
-  var rows = GAMES.map(function (g) { return { a: g[0], h: g[1], k: g[5] ? kickLocal(g[5]) + " " + tzLabel() : "", mine: !!(mine[g[0]] || mine[g[1]]), sc: gameScore(g), done: CUR === BASE_WEEK && allFinalFor(g[0]) && allFinalFor(g[1]) }; });
-  rows.forEach(function (r) { if (r.sc) r.done = true; });
-  var sig = CUR + "|" + rows.map(function (r) { return r.a + r.h + r.k + (r.mine ? 1 : 0) + (r.done ? 1 : 0) + (r.sc ? r.sc.a + "-" + r.sc.h : ""); }).join(",");
-  el.hidden = false; if (el._sig === sig) return; el._sig = sig;
-  el.innerHTML = '<span class="lab">Week ' + CUR + ' games</span>' + rows.map(function (r) {
-    var sc = r.sc, an = TEAM_NAMES[r.a] || r.a, hn = TEAM_NAMES[r.h] || r.h, pts = function (n, won) { return '<b class="sc' + (won ? ' w' : '') + '">' + n + '</b>'; };
-    var tip = sc ? an + ' ' + sc.a + ', ' + hn + ' ' + sc.h + ' · final score' + (sc.ot ? ' in overtime' : '') : an + ' at ' + hn + (r.done ? ' · final' : '');
-    return '<button type="button" class="g' + (r.mine ? ' mine' : '') + (r.done ? ' done' : '') + (sc ? ' scored' : '') + '" title="' + esc(tip + (r.mine ? ' · one of your starters is in this game' : '')) + '">' + (sc ? '<span class="t">Final' + (sc.ot ? ' (overtime)' : '') + '</span>' : r.k ? '<span class="t">' + esc(r.k) + '</span>' : '') + teamLogo(r.a, 22) + teamBadge(r.a) + (sc ? pts(sc.a, sc.a > sc.h) : '') + '<i>at</i>' + teamLogo(r.h, 22) + teamBadge(r.h) + (sc ? pts(sc.h, sc.h > sc.a) : '') + '</button>'; }).join("");
-  if (!el._bound) { el._bound = true; el.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".g")) { showTab("matchups"); window.scrollTo(0, 0); } }); }
-}
 function renderScorebug() {
-  renderTicker();
   var el = $("#scorebug"); if (!el) return;
   if (!state.roster.length || !state.myName) { el.hidden = true; return; }
   var pairs = state.schedule[CUR] || [], oppId = null; pairs.forEach(function (g) { if (g[0] === "me") oppId = g[1]; else if (g[1] === "me") oppId = g[0]; });
