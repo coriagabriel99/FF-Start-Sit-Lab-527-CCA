@@ -12,8 +12,9 @@ player whose team has finished its game:
     slug: [week, points, carries, catches, targets, "OPP", passing TDs, snap %, team]
 
 Covers quarterbacks, running backs, wide receivers, tight ends and kickers.
-D/ST points are NOT rebuilt here (the stored values do not follow from the
-public team file), so a D/ST keeps its projection until the weekly update.
+D/ST points are NOT rebuilt here (they need the play-by-play file; the
+weekly update does them with tools/weekly/dst14.py), so a D/ST keeps its
+projection until then.
 Rows already in ACTUAL for this week that the rebuild does not produce
 (a D/ST typed in by hand, say) are kept.
 
@@ -31,8 +32,12 @@ with the rows stored in WK and KWK. If fewer than 97% of the player rows or
 code is 2. (A few rows always differ: later stat corrections.)
 
 Scoring is what nflverse calls PPR with 4-point passing touchdowns, which
-is this league's scoring. Kickers: 3 per field goal, +1 from 40-49 yards,
-+2 from 50 or more, 1 per extra point, -1 per missed or blocked kick.
+is this league's scoring. Kickers, as ESPN scores them in this league: 3 per
+field goal, +1 from 40-49 yards, +2 from 50-59, +3 from 60 or more, 1 per
+extra point, -1 per missed or blocked field goal. A missed or blocked extra
+point costs nothing (ESPN's Week 14 box scores: a kicker who made 4 of 6
+extra points scored 4.0). A kicker's points go to the man who kicked, under
+his own name, whatever team the pool lists him on.
 """
 import csv, json, os, re, subprocess, sys, tempfile
 
@@ -79,8 +84,8 @@ def code(t):
 
 
 def kicker_points(r):
-    return (3 * num(r, "fg_made") + num(r, "fg_made_40_49") + 2 * (num(r, "fg_made_50_59") + num(r, "fg_made_60_"))
-            + num(r, "pat_made") - num(r, "fg_missed") - num(r, "fg_blocked") - num(r, "pat_missed") - num(r, "pat_blocked"))
+    return (3 * num(r, "fg_made") + num(r, "fg_made_40_49") + 2 * num(r, "fg_made_50_59") + 3 * num(r, "fg_made_60_")
+            + num(r, "pat_made") - num(r, "fg_missed") - num(r, "fg_blocked"))
 
 
 def load(paths, pool, espn):

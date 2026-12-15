@@ -16,6 +16,7 @@ Single-file fantasy-football tool for the ESPN league **527 CCA** (10 teams, 1 Q
 | `tools/check.js` | `node tools/check.js` — the gate before anything goes live: data sanity, `index.html` is the current build, every script parses, every tab and a sample of player cards open with no error, `undefined` or `NaN`. Exit code 1 on any failure. |
 | `tools/injury_report.py` | `python3 tools/injury_report.py` — downloads the league's official injury report (nfl.com/injuries) and lines it up against `INJ` and the pool: tagged players on the report, tagged players missing from it (with the last week each played), and untagged players who sat out or were limited. Read-only. |
 | `tools/points_diff.js` | `node tools/points_diff.js` — lists the players whose points for this week differ between the live page (`origin/main`) and the new build; used for the morning update's summary. |
+| `tools/weekly/` | The scripts behind the weekly routine, as run for the Week 15 roll on 2026-12-15 (see “The weekly rebuild scripts” below). |
 | `tools/data/blank_parts.json` | The blank-copy text the build swaps in. |
 
 ## Where the data lives in the master
@@ -43,7 +44,7 @@ Every dataset is a top-level `var NAME = …;` statement. Most are one long line
 | `MARKET` | Trade values `{slug: [now, prev]}`; re-rank after every week. |
 | `ACC_PAST` | Projection-vs-actual backtest rows per week. |
 | `SEED_HIST`, `SEED_VERSION` | Past lineups by week for every team; bump `SEED_VERSION` when it changes. |
-| `PRESET` (line ~1370, one line) | The league: `teams[]` (id, name, roster, manual lineup, lineupMode), `schedule`, `standings`, `hist`, `leagueFileVersion`, `lineupsAsOf`, `standingsVersion`. |
+| `PRESET` (line ~1370, one line) | The league: `teams[]` (id, name, roster, `manual` lineup, lineupMode), `schedule` (`{week: [[teamId, teamId], …]}`), `standings` (`{teamId: {w, l, pf, pa}}`), `regEnd`, `playoffSpots`, `leagueFileVersion`, `lineupsAsOf`, `standingsVersion`. Past weeks' lineups are not in it; they are in `SEED_HIST`. |
 | `DRAFT_NOTES` *(multi-line)*, `DRAFT_REPL`, `DRAFT_POS_WEIGHT` | 2027 draft board (2026 stats only, one-QB pricing). |
 | `ASK_ENABLED`, `SETUP_OWNER` | Build flags. Leave them as they are in the master. |
 
@@ -51,12 +52,41 @@ Week dates are anchored at the `weekDates` helper (`new Date(2026, 11, 10)` = We
 
 ## The weekly routine ("update")
 
-1. **Box scores**: pull the finished games from nflverse (`stats_player_week`, `pbp`, `snap_counts`, `ftn_charting`, `games`, `rosters` from https://github.com/nflverse/nflverse-data/releases). Write them into `WK`/`ACTUAL`/`KWK`/`DSTWK`, then refresh every season table listed above through the finished week. Kicker scoring: 3 pts per FG (+1 for 40–49, +2 for 50+), 1 per XP, −1 per miss. D/ST: ESPN standard (points allowed tiers, sacks 1, INT/FR 2, TD 6, safety 2, blocks 2).
+1. **Box scores**: pull the finished games from nflverse (`stats_player_week`, `pbp`, `snap_counts`, `ftn_charting`, `games`, `rosters` from https://github.com/nflverse/nflverse-data/releases). Write them into `WK`/`ACTUAL`/`KWK`/`DSTWK`, then refresh every season table listed above through the finished week. Kicker and D/ST scoring: see “Kicker and D/ST points” below; both were checked against ESPN's own box scores.
 2. **Injuries and news**: refresh `INJ`, `OUT_THRU`, `ROLE`, `TEAM_NOTES` from the official reports. Remove anything stale; the commissioner has corrected stale tags several times.
 3. **Slate**: replace `GAMES` and `BYES` for the coming week; keep the kick times in ET (the page converts to the user's picked zone).
-4. **Roll the week** (after Monday night): compute every matchup's result from the real lineups in `PRESET.hist[week]`, update `PRESET.standings` (W/L/PF/PA — points for is the tiebreaker), add the week to `SEED_HIST` and `ACC_PAST`, bump `SEED_VERSION`, `standingsVersion`, `leagueFileVersion`, `lineupsAsOf`, and set `BASE_WEEK`/`CUR` and the `weekDates` anchor.
+4. **Roll the week** (after Monday night): compute every matchup's result from the real lineups (each team's `PRESET.teams[].manual`, as the commissioner gave them), update `PRESET.standings` (W/L/PF/PA — points for is the tiebreaker; regular season only, see “Playoff weeks”), add the week to `SEED_HIST` and `ACC_PAST`, put the next week's pairings in `PRESET.schedule`, bump `SEED_VERSION`, `standingsVersion` and `leagueFileVersion`, and set `BASE_WEEK`/`CUR`, the `weekDates` anchor and the week named in the `<title>`, the pill, the `<h1>` and the header paragraph. Set `lineupsAsOf` only when new lineups are baked into `PRESET`. Empty `ACTUAL` (its rows move into `WK`). Afterwards `node tools/weekly/standings_vs_history.js` must say every team agrees.
 5. **Build and check**: `python3 tools/build.py`, open `index.html` in a browser (or Playwright) and click through Home, My team, Players, League (Standings, Schedule, Projected vs actual), Draft. Nothing should say `undefined`, `NaN`, or show a bare number without a unit.
 6. **Commit** both built copies with the master. GitHub Pages serves `index.html`.
+
+### Kicker and D/ST points (corrected 2026-12-15)
+
+Both rules below reproduce the numbers on ESPN's Week 14 matchup pages (every kicker and nine D/STs the commissioner's screenshots showed, and seven team totals to the cent).
+
+- **Kickers**: 3 per field goal, +1 from 40–49 yards, +2 from 50–59, +3 from 60 or more, 1 per extra point, −1 per missed or blocked field goal. A missed or blocked extra point costs nothing (Tyler Bass made 4 of 6 extra points in Week 14 and ESPN gave him 4.0). The points belong to the man who kicked: take each kicker's own row in the stats file, never the team's kicking line, because kickers change teams and get hurt.
+- **D/ST** (`tools/weekly/dst.py`, `dst14.py`): points-allowed tier (0 → 5, 1–6 → 4, 7–13 → 3, 14–17 → 1, 18–27 → 0, 28–34 → −1, 35–45 → −3, 46 or more → −5) on the points the opponent scored minus 6 for every touchdown scored against the team's own offense (an interception or fumble returned); plus 1 per sack, 2 per interception, 2 per fumble recovered (the team file's `fumble_recovery_opp`, which counts special teams: a muffed punt belongs to the team that recovers it), 6 per return touchdown, 2 per safety, 2 per blocked kick; plus the yards-allowed tier (under 100 → 5, under 200 → 3, under 300 → 2, under 350 → 0, under 400 → −1, under 450 → −3, under 500 → −5, under 550 → −6, else −7). Yards allowed are the opponent's net yards (passing and rushing plays, sacks and kneel-downs included).
+- Weeks 11–13 had been stored with a weaker method (kickers by team and with a point off for a missed extra point; fumble recoveries credited to the wrong side; return touchdowns not taken out). They were rebuilt with the rules above on 2026-12-15, and the season points for and against were moved by the same 1–2 points so the standings still equal the sum of the weekly results. No result and no seed changed.
+
+### The weekly rebuild scripts (`tools/weekly/`)
+
+Written for the Week 15 roll and checked by rebuilding Week 13 from the Week 13 files (every table came out identical or within a handful of later stat corrections). They are the starting point for the next roll, not a one-command tool: read them before running.
+
+- Download into `tools/data/nflverse/` (git ignores it) or point `WEEKLY_DATA` at another folder: `stats_player_week_2026.csv`, `stats_team_week_2026.csv`, `snap_counts_2026.csv`, `players.csv`, `games.csv`, `play_by_play_2026.csv.gz`, `ftn_charting_2026.csv`, and `roster_weekly_2026.csv` for who is on which team and on injured reserve.
+- `common.py` loads the files and the stored tables; `rows.py` gives each pool player's stat rows; `week_points.py` a week's points for everyone; `core.py` builds `WK`, `KWK`, `DSTWK`, `PSTAT`, `HIST`, `TOUCH`, `SNAP` and the pool's points per game (`python3 core.py N out.json`, with the master still on week N); `build_player.py` builds `GT`, `RZW`, `TEAMRZ`, `RZR`, `YAC`, `SPLITS`; `build_team.py` builds `TEND`, `TEND_RAW`, `TEND_LG`, `PACE`, `DEF`, `DEF_BY_WEEK`, `DEF_BLITZ`, `TEAMWK`; `build_split26.py` builds `SPLIT26`. Run `build_player.py N`, `build_team.py N` or `build_split26.py N` on a finished master and they compare their rebuild with what is stored.
+- `preproj.js` reads the pre-game projections out of older copies of the page for `ACC_PAST` (the last build before each game's kickoff). `ACC_PAST[week]` rows are `[slug, projection, actual]` in pool order: skill players with a stats row, no estimate flag and projection or actual of at least 3; every kicker and D/ST with a number.
+- `week15_league.py`, `week15_tables.py`, `week15_apply_data.py`, `week15_apply_tables.py` are the record of how the Week 15 roll was put together and written into the master.
+- The charting file comes late for some games (Week 14: Pittsburgh–Jacksonville). `build_split26.py` leaves those plays out of the blitz and box splits; run it again once the game is charted.
+- `MARKET` (trade values) has no source in these scripts and was not re-ranked in the Week 15 roll.
+
+### Playoff weeks (from Week 15)
+
+The regular season ended with Week 14 (`PRESET.regEnd`); six teams made the playoffs (`playoffSpots`), the top two rest in Week 15.
+
+- **`PRESET.standings` is final.** A playoff week's results are never added to it. Closing a playoff week means: box scores and tables, that week's lineups and games in `SEED_HIST`, `ACC_PAST`, and the next week's pairings.
+- **Pairings go in `PRESET.schedule[week]`**: Week 15 is seed 3 vs seed 6 and seed 4 vs seed 5. Week 16's pairings come from ESPN's bracket, so take them from the commissioner; do not work them out. (ESPN's six-team bracket is normally fixed, seed 1 against the winner of 4 vs 5 and seed 2 against the winner of 3 vs 6, while `seasonSim()` reseeds when a week has no pairings; the two differ only when the sixth seed wins.) Consolation games are entered only when the commissioner gives them.
+- **A team with no game** gets a plain line in the score band, not a made-up opponent: `idleWeekNote(tid, w)` returns “First-round bye” or “No playoff game” with the seed, and `renderScorebug()` uses the `state.mOpp` stand-in only when it returns nothing.
+- **`seasonSim()`** knows the season is over (`over`, when `BASE_WEEK` is past `regEnd`): records and seeds are final and only the playoffs are simulated. A playoff week whose pairings are in `state.schedule` is played as entered; without them the bracket reseeds. Playoff games already in History count as they ended (`poDone`). Each team gets `po[week]`, the share of runs in which it is still alive after that week. `renderPredictions()` and the Home “Season outlook” have their own wording for this state (“Final standings and title chances”, “Your playoff path”).
+- `SIMPLE_COLS["league:predict"]` keeps its second column by position (`"#2"`) because that heading changes when the season ends. `simpleView` also takes `"Name?"` for a heading that may be missing.
 
 ## The morning update (automatic, every day)
 
@@ -86,7 +116,7 @@ On 2026-12-08 the commissioner asked whether updates could go out without his ac
 
 **The summary** (the session's last message, which becomes the phone notification) starts with the outcome in one line (live, nothing new, or stopped and why) and then lists the news items and the players whose points changed (`node tools/points_diff.js`, run after the build and before the merge), in plain words.
 
-D/ST points are not part of the morning update: the stored D/ST numbers cannot be rebuilt from the public team file, so a D/ST keeps its projection until the weekly routine.
+D/ST points are not part of the morning update: `tools/actuals.py` does not rebuild them (they need the play-by-play file and the formula in `tools/weekly/dst14.py`), so a D/ST keeps its projection until the weekly routine.
 
 ## League rules the code depends on
 
