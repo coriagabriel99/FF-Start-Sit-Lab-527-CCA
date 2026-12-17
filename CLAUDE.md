@@ -32,7 +32,7 @@ Every dataset is a top-level `var NAME = …;` statement. Most are one long line
 | `BASE_PLAYERS` | Player pool: `[name, team, pos, …]`. Slugs are `lower-case-name` (e.g. `ka-imi-fairbairn`, `49ers-d-st`). |
 | `INJ` *(multi-line)* | `{slug: {s: "OUT|DOUBTFUL|QUESTIONABLE|IR", n: "note"}}`. Clear stale tags every week. |
 | `OUT_THRU` | `{slug: lastWeekOut}` for long-term injuries. |
-| `ROLE` *(multi-line)* | Usage adjustments `{slug: {adj: ±x, n: "why"}}`. No duplicate keys — a later duplicate silently wins. |
+| `ROLE` *(multi-line)* | Usage adjustments `{slug: {adj: ±x, n: "why"}}`. No duplicate keys — a later duplicate silently wins. `adj` multiplies the projection by `1 + adj`; `tools/check.js` accepts −0.6 to 3 (the upper limit was 0.6 until 2026-12-17, when the commissioner agreed to raise it so a backup named as the starter can be shown). An optional `thru: week` ends the adjustment after that week in the rest-of-season numbers; use it for a one-week change. |
 | `TEAM_NOTES` *(multi-line)* | `[["TEAM","one-line news"], …]` shown on the Home and NFL pages. |
 | `WK`, `ACTUAL`, `KWK`, `DSTWK` | Weekly box scores (players, kickers, D/ST) from nflverse. |
 | `TOUCH`, `SNAP`, `RZW`, `TEAMRZ`, `RZR`, `YAC`, `GT`, `TEAMWK` | Season usage tables. |

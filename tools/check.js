@@ -58,7 +58,9 @@ function dataChecks(okOutside) {             // runs inside the page, on the mas
     if (!e || typeof e.n !== 'string' || e.n.trim().length < 4) out.push('INJ note missing for ' + id); });
   Object.keys(ROLE).forEach(id => { const e = ROLE[id];
     if (!pool[id]) out.push('ROLE names a player who is not in the pool: ' + id);
-    if (!e || typeof e.adj !== 'number' || !isFinite(e.adj) || Math.abs(e.adj) > 0.6) out.push('ROLE adjustment out of range for ' + id + ': ' + (e && e.adj));
+    // adj multiplies the projection by 1 + adj. Down to -0.6; up to 3 (it was 0.6 until 2026-12-17), so a backup named as the starter can be shown.
+    if (!e || typeof e.adj !== 'number' || !isFinite(e.adj) || e.adj < -0.6 || e.adj > 3) out.push('ROLE adjustment out of range for ' + id + ': ' + (e && e.adj));
+    if (e && e.thru != null && !(Number.isInteger(e.thru) && e.thru >= 1 && e.thru <= 18)) out.push('ROLE thru is not a week for ' + id + ': ' + e.thru);
     if (!e || typeof e.n !== 'string' || e.n.trim().length < 4) out.push('ROLE note missing for ' + id); });
   Object.keys(OUT_THRU).forEach(id => { const w = OUT_THRU[id];
     if (!known(id)) out.push('OUT_THRU names a player who is not in the pool: ' + id);
