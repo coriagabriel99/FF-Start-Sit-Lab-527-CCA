@@ -1816,7 +1816,7 @@ rebuildSlate();
 
 /* ---------- STATE ---------- */
 var state = { roster: EXAMPLE_ROSTER.slice(), custom: [], slots: { QB:1, RB:2, WR:2, TE:1, FLEX:1, SF:0, K:1, DST:1 }, example: true, risk: true,
-              tab: "home", posFilter: "ALL", mPos: "WR", uPos: "WR", sPos: "RB", cmpA: "", cmpB: "", tGive: [], tGet: [], playoffW: true, teams: [], myName: "My team", tPartner: "", mOpp: "", scoring: { rec: 1, tep: 0, ptd: 4 }, sugTeam: "", sugMode: "fair", sugOpen: true, sugKind: "browse", sugBuy: "", sugSell: "", buyShape: "all", fq: "", fTeam: "", rStat: "proj", basis: "season", appProj: {}, lineupMode: "auto", manual: {}, combos: [], h2hMine: "best", schedule: {}, manualW: {}, schWeek: 0, edTeam: "", schView: -1, leagueSub: "rosters", schOpen: {}, schSel: {}, standings: {}, playoffSpots: 6, regEnd: 14, upPos: "RB", upHorizon: "ros", excludeLocked: false, qa: [], qb: [], lineupSub: "lineup", wvPos: "TE", wvMode: "week", chooseTeam: false, histText: {}, histWeek: 1 };
+              tab: "home", posFilter: "ALL", mPos: "WR", uPos: "WR", sPos: "RB", cmpA: "", cmpB: "", tGive: [], tGet: [], playoffW: true, teams: [], myName: "My team", tPartner: "", mOpp: "", scoring: { rec: 1, tep: 0, ptd: 4 }, sugTeam: "", sugMode: "fair", sugOpen: true, sugKind: "browse", sugBuy: "", sugSell: "", buyShape: "all", fq: "", fTeam: "", rStat: "proj", basis: "season", appProj: {}, lineupMode: "auto", manual: {}, combos: [], h2hMine: "", schedule: {}, manualW: {}, schWeek: 0, edTeam: "", schView: -1, leagueSub: "rosters", schOpen: {}, schSel: {}, standings: {}, playoffSpots: 6, regEnd: 14, upPos: "RB", upHorizon: "ros", excludeLocked: false, qa: [], qb: [], lineupSub: "lineup", wvPos: "TE", wvMode: "week", chooseTeam: false, histText: {}, histWeek: 1 };
 function save() { EV_CACHE = {}; TT_CACHE = {}; ROS_CACHE = {}; WR_CACHE = {}; WP_CACHE = {}; PRED_CACHE = { key: "", res: null }; cloudSchedule(); if (CFG_MODE && !LSYNC.applying) leaguePush(false); try { localStorage.setItem("startsit-blank", JSON.stringify({ roster: state.roster, custom: state.custom, slots: state.slots, example: state.example, risk: state.risk, teams: state.teams, myName: state.myName, tPartner: state.tPartner, mOpp: state.mOpp, scoring: state.scoring, basis: state.basis, appProj: state.appProj, lineupMode: state.lineupMode, manual: state.manual, combos: state.combos, schedule: state.schedule, manualW: state.manualW, leagueSub: state.leagueSub, standings: state.standings, playoffSpots: state.playoffSpots, regEnd: state.regEnd, qa: state.qa, qb: state.qb, lineupSub: state.lineupSub, chooseTeam: state.chooseTeam, trCmp: state.trCmp, histText: state.histText, hist: state.hist, histAuto: state.histAuto, psPlayer: state.psPlayer, psBasis: state.psBasis, histSeeded: state.histSeeded, histSeedVersion: state.histSeedVersion, introHide: state.introHide, ctCurrentOnly: state.ctCurrentOnly, palette: state.palette, hoScope: state.hoScope, showInactive: state.showInactive, vdPos: state.vdPos, vdScope: state.vdScope, vdView: state.vdView, askLog: state.askLog, askKey: state.askKey, standingsVersion: state.standingsVersion, cfgSub: state.cfgSub, myTeamId: state.myTeamId, fMine: state.fMine, leagueV: state.leagueV, leagueFileV: state.leagueFileV, ir: state.ir || [], sleeperLeague: state.sleeperLeague || "", pvaWeek: state.pvaWeek || "all", histEdited: state.histEdited || {}, lineupEdited: state.lineupEdited || {}, season: state.season || "2026", tz: state.tz || "", ui: state.ui || {} })); } catch (e) {} }
 function load() {
   try {
@@ -4738,7 +4738,10 @@ function meToTeam() {
   return id;
 }
 /* When the visitor last changed their own lineup; a lineup baked into the file later than this replaces it (see the file-adoption block at the end). */
-function stampMyLineup() { state.lineupEdited = state.lineupEdited || {}; state.lineupEdited.me = Date.now(); }
+/* The lineup that stands for my team in a matchup (score band, schedule, season outlook): the one picked on League → Head to head during this visit;
+   otherwise my set lineup while “Set my own lineup” is on; otherwise the best projected lineup. The pick is not stored, so a reload follows the lineup mode again. */
+function myLineupKey() { return state.h2hMine || (state.lineupMode === "manual" && state.manual && Object.keys(state.manual).length ? "manual" : "best"); }
+function stampMyLineup() { state.lineupEdited = state.lineupEdited || {}; state.lineupEdited.me = Date.now(); state.h2hMine = ""; setTimeout(renderScorebug, 0); }
 function teamToMe(id) {
   state.myTeamId = id; if (state.lineupEdited) delete state.lineupEdited.me;
   var t = teamById(id); if (!t) return false;
@@ -4750,7 +4753,7 @@ function teamToMe(id) {
   state.teams = state.teams.filter(function (x) { return x.id !== id; });
   if (state.mOpp === id || !state.mOpp) state.mOpp = state.teams.length ? state.teams[0].id : "";
   if (state.tPartner === id) state.tPartner = "";
-  state.chooseTeam = false; state.h2hMine = "manual"; save();
+  state.chooseTeam = false; state.h2hMine = ""; save();
   return true;
 }
 function renderClaim() {
@@ -6557,7 +6560,7 @@ function teamWeekLineup(tid, w) {
   if (w === CUR && CUR < BASE_WEEK) { var E = histWeekEntry(w)[tid]; if (E) { var evsH = E.starters.map(playerById).filter(Boolean).map(evalPlayer); return lineupStatsFrom(optimize(evsH).lineup, false); } }
   var players = teamPlayersById(tid);
   if (tid !== "me" && !teamById(tid)) return lineupStatsFrom([], true);
-  if (w === CUR) { if (tid === "me") { var o = myLineupOptions(players); return (o.filter(function (x) { return x.key === state.h2hMine; })[0] || o[0]).L; } return oppLineup(teamById(tid), players); }
+  if (w === CUR) { if (tid === "me") { var o = myLineupOptions(players); var mk = myLineupKey(); return (o.filter(function (x) { return x.key === mk; })[0] || o[0]).L; } return oppLineup(teamById(tid), players); }
   var map = teamWeekMap(tid, w);
   return map ? weekManualLineup(players, w, map) : weekBestLineup(players, w);
 }
@@ -6619,7 +6622,7 @@ function renderSchedule(mine) {
 function manualFromOptWeek(players, w) { var m = {}; weekBestLineup(players, w).lineup.forEach(function (l) { if (l.ev) m[l.key] = l.ev.p.id; }); return m; }
 function setTeamWeekMap(tid, w, map) {
   state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now();   /* the visitor's own row is stamped under "me" */
-  if (w === CUR) { if (tid === "me") { state.manual = map; state.lineupMode = "manual"; state.h2hMine = "manual"; } else { var t = teamById(tid); if (t) { t.manual = map; t.lineupMode = "manual"; } } return; }
+  if (w === CUR) { if (tid === "me") { state.manual = map; state.lineupMode = "manual"; state.h2hMine = ""; } else { var t = teamById(tid); if (t) { t.manual = map; t.lineupMode = "manual"; } } return; }
   if (tid === "me") { state.manualW = state.manualW || {}; if (map) state.manualW[w] = map; else delete state.manualW[w]; }
   else { var t2 = teamById(tid); if (!t2) return; t2.manualW = t2.manualW || {}; if (map) t2.manualW[w] = map; else delete t2.manualW[w]; }
 }
@@ -6636,7 +6639,7 @@ function bindSchedule(el) {
     Object.keys(map).forEach(function (kk) { if (map[kk] === v) delete map[kk]; }); if (v) map[k] = v; else delete map[k];
     setTeamWeekMap(tid, w, map); save(); renderLeague();
   }; });
-  Array.prototype.forEach.call(el.querySelectorAll("[data-schreset]"), function (b) { b.onclick = function () { var tid = b.getAttribute("data-schreset"); state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now(); if (w === CUR) { if (tid === "me") { state.lineupMode = "auto"; state.h2hMine = "best"; } else { var t = teamById(tid); if (t) t.lineupMode = "auto"; } } else setTeamWeekMap(tid, w, null); save(); renderLeague(); }; });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-schreset]"), function (b) { b.onclick = function () { var tid = b.getAttribute("data-schreset"); state.lineupEdited = state.lineupEdited || {}; state.lineupEdited[tid] = Date.now(); if (w === CUR) { if (tid === "me") { state.lineupMode = "auto"; state.h2hMine = ""; } else { var t = teamById(tid); if (t) t.lineupMode = "auto"; } } else setTeamWeekMap(tid, w, null); save(); renderLeague(); }; });
   Array.prototype.forEach.call(el.querySelectorAll("[data-edl]"), function (b) { b.onclick = function () { state.edTeam = b.getAttribute("data-edl"); renderLeague(); var n = $("#edDone"); if (n) n.scrollIntoView({ block: "center" }); }; });
   var add = $("#schAdd"); if (add) add.onclick = function () { (state.schedule[w] = state.schedule[w] || []).push(["", ""]); save(); renderLeague(); };
   var auto = $("#schAuto"); if (auto) auto.onclick = function () { var games = state.schedule[w] = state.schedule[w] || [], used = {}; games.forEach(function (g) { used[g[0]] = 1; used[g[1]] = 1; }); var free = allTeamIds().filter(function (id) { return !used[id]; }); for (var i = free.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = free[i]; free[i] = free[j]; free[j] = t; } while (free.length >= 2) games.push([free.shift(), free.shift()]); save(); renderLeague(); };
@@ -6693,7 +6696,7 @@ function renderLeague() {
 
   if (state.teams.length) {
     var opp = teamById(state.mOpp) || state.teams[0], theirs = teamPlayers(opp), theirEvs = theirs.map(evalPlayer);
-    var myOpts = myLineupOptions(mine), chosen = myOpts.filter(function (o) { return o.key === state.h2hMine; })[0] || myOpts[0];
+    var myOpts = myLineupOptions(mine), myKey = myLineupKey(), chosen = myOpts.filter(function (o) { return o.key === myKey; })[0] || myOpts[0];
     var A = chosen.L, B = oppLineup(opp, theirs), pw = winProb(A, B), oppManual = opp.lineupMode === "manual";
     h += '<div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><h2>Head-to-head</h2><p class="note">Week ' + CUR + ' best lineups side by side, then every week through Week ' + ROS_END + '. Empty slots count at replacement level.</p></div><div style="width:240px"><label for="mOpp">Opponent</label><select id="mOpp">' + state.teams.map(function (t) { return '<option value="' + t.id + '"' + (t.id === opp.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join("") + '</select></div></div>';
     h += '<div class="row" style="margin-top:10px"><div style="width:260px"><label for="h2hMine">Your lineup</label><select id="h2hMine">' + myOpts.map(function (o) { return '<option value="' + o.key + '"' + (o.key === chosen.key ? ' selected' : '') + '>' + esc(o.name) + ' (' + f1(o.L.total) + ')</option>'; }).join("") + '</select></div>' +
