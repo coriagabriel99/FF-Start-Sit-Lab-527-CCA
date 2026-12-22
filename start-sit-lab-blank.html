@@ -1347,11 +1347,11 @@ td.slotface .pface img { width: 38px; height: 38px; }
       <div class="pill">NFL Week 16 · Dec. 24–28, 2026</div><div id="cloudBadge" style="float:right;margin-top:2px"></div>
       <h1>Start/Sit Lab: Week 16</h1>
       <div id="scorebug" hidden></div>
-      <p class="sub" tabindex="0" onclick="this.classList.toggle('open')">Lineups, matchup grades, usage, trades and your whole league in one place. Week 16 (Dec. 24–28), the fantasy playoff semifinals. Data as of Tuesday, Dec. 22: every Week 15 game is final and in the official stat feed; season averages, usage, recent form, snaps, red-zone shares, defense-vs-position grades, splits and yards after the catch run through Week 15 (the blitz and box splits still lack the 13 Week 15 games that have not been charted). Week 15 projection accuracy is under Players → Accuracy. The league’s Week 15 playoff lineups and the Week 16 pairings are added when the commissioner supplies them; the standings are final and playoff games do not change them. Week 16 projected team points are in (nflverse schedule file, Dec. 22); injury reports and forecasts come in as they are published. Byes: none.</p>
+      <p class="sub" tabindex="0" onclick="this.classList.toggle('open')">Lineups, matchup grades, usage, trades and your whole league in one place. Week 16 (Dec. 24–28), the fantasy playoff semifinals. Data as of Tuesday, Dec. 22: every Week 15 game is final and in the official stat feed; season averages, usage, recent form, snaps, red-zone shares, defense-vs-position grades, splits and yards after the catch run through Week 15 (the blitz and box splits still lack the 13 Week 15 games that have not been charted). The Week 15 playoff games are in the Playoffs tab and League → History, and Week 15 projection accuracy is under Players → Accuracy. The Week 16 pairings are added when the commissioner supplies them; the standings are final and playoff games do not change them. Week 16 projected team points are in (nflverse schedule file, Dec. 22); injury reports and forecasts come in as they are published. Byes: none.</p>
     </div>
   </header>
   <div id="viewNote" class="panel" hidden style="margin-bottom:8px;border-left:4px solid var(--accent);padding:8px 12px;font-size:13.5px"></div>
-  <div id="weekBar" class="weekbar"><div class="seg season-seg" role="group" aria-label="Season"><button type="button" data-season="2026" aria-pressed="true" title="This season: lineups, players, league, everything live">2026 season</button><button type="button" data-season="2027" aria-pressed="false" title="Next season: the draft board, and next year’s pages as they are built">2027 season</button></div><span class="wb-title">Start/Sit Lab</span><label class="wb-week" for="wbSel" style="display:inline-flex;align-items:center;gap:4px">Week <select id="wbSel" aria-label="Week to view"></select></label><span class="wb-sub" id="wbSub"></span><button type="button" class="btn ghost small" id="findBtn" style="margin-left:auto" title="Find any stat, column, page or player (press /)">🔍 Find</button><button type="button" class="btn ghost small" id="changeTeamBtn" style="display:none" title="Chose the wrong team? Go back to the team chooser">Change team</button><span class="wb-build" id="buildStamp">build Dec 22, 08:42</span></div>
+  <div id="weekBar" class="weekbar"><div class="seg season-seg" role="group" aria-label="Season"><button type="button" data-season="2026" aria-pressed="true" title="This season: lineups, players, league, everything live">2026 season</button><button type="button" data-season="2027" aria-pressed="false" title="Next season: the draft board, and next year’s pages as they are built">2027 season</button></div><span class="wb-title">Start/Sit Lab</span><label class="wb-week" for="wbSel" style="display:inline-flex;align-items:center;gap:4px">Week <select id="wbSel" aria-label="Week to view"></select></label><span class="wb-sub" id="wbSub"></span><button type="button" class="btn ghost small" id="findBtn" style="margin-left:auto" title="Find any stat, column, page or player (press /)">🔍 Find</button><button type="button" class="btn ghost small" id="changeTeamBtn" style="display:none" title="Chose the wrong team? Go back to the team chooser">Change team</button><span class="wb-build" id="buildStamp">build Dec 22, 13:26</span></div>
 
   <div id="claimBox" hidden></div>
   <nav class="tabs groups" id="groupNav" role="tablist" aria-label="Main sections">
@@ -4934,6 +4934,7 @@ function renderRecap() {
   var ids = allTeamIds(), w = state.recapWeek || (weekComplete(CUR) || Object.keys(ACTUAL).length ? CUR : CUR - 1), noHist = 0;
   if (!state.recapWeek && w < CUR && !Object.keys(histWeekEntry(w)).length) { noHist = w; while (w > 1 && !Object.keys(histWeekEntry(w)).length) w--; }   // last week's lineups are not in History yet: show the latest week that has them
   var rows = ids.map(function (tid) { var r = w < CUR ? recapTeamHist(tid, w) : recapTeam(tid, w); return Object.assign({ tid: tid, name: teamNameById(tid) }, r || { set: 0, best: 0, left: 0, lineup: [], bestLineup: [], pending: 0, setByHand: false, missing: true }); });
+  var absent = w < CUR ? rows.filter(function (r) { return r.missing; }) : []; if (absent.length) rows = rows.filter(function (r) { return !r.missing; });   // a past week: no stand-in for a team whose lineup is not in History (a playoff week holds only the teams that played)
   var games = (state.schedule[w] || []).filter(function (g) { return g[0] && g[1]; }), res = {}, resOpt = {};
   games.forEach(function (g) { var a = rows.filter(function (r) { return r.tid === g[0]; })[0], b = rows.filter(function (r) { return r.tid === g[1]; })[0]; if (!a || !b) return; res[a.tid] = a.set >= b.set ? "W" : "L"; res[b.tid] = b.set > a.set ? "W" : "L"; resOpt[a.tid] = a.best >= b.best ? "W" : "L"; resOpt[b.tid] = b.best > a.best ? "W" : "L"; });
   rows.sort(function (a, b) { return b.set - a.set; });
@@ -4942,7 +4943,7 @@ function renderRecap() {
   var h = '<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Week ' + w + ' recap: lineup efficiency</h2></div><div class="seg" role="group" aria-label="Week">' + wkOpts.map(function (k) { return '<button type="button" data-rcw="' + k + '" aria-pressed="' + (k === w) + '">' + k + '</button>'; }).join("") + '</div></div>' + (noHist ? '<p class="note"><b>Week ' + noHist + ' lineups are not in History yet</b>, so this is the Week ' + w + ' recap.</p>' : '') + '<p class="note">What each team’s lineup actually scored against the best lineup it could have started from its own roster' + (w < CUR ? ', from the lineups in History' : ', using real points for finished games' + (anyPending ? ' and projections for players still to play' : '')) + '. “Set lineup” uses the lineup entered for the team; where none was entered, the best-projected lineup stands in. Points left on bench is the gap.</p>';
   h += '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Team</th><th class="num" title="Actual points from the lineup the team started">Set lineup</th><th class="num" title="Best lineup possible from the roster, in hindsight">Optimal</th><th class="num" title="Optimal minus set">Left on bench</th><th class="num" title="Set lineup as a share of optimal">Efficiency</th><th title="Head-to-head result with the set lineups">Result</th><th title="Result if both teams had started their optimal lineups">If optimal</th></tr></thead><tbody>';
   rows.forEach(function (r) { var eff = r.best ? r.set / r.best : 0; h += '<tr' + (r.tid === "me" ? ' style="font-weight:600"' : '') + '><td>' + esc(r.name) + (r.tid === "me" ? ' <span class="muted small">(you)</span>' : '') + (r.setByHand ? '' : ' <span class="muted small">(best-projected stand-in)</span>') + (r.pending ? ' <span class="tag wx">' + r.pending + ' still to play</span>' : '') + '</td><td class="num"><b>' + f2(r.set) + '</b></td><td class="num">' + f2(r.best) + '</td><td class="num" style="color:' + (r.left > 5 ? '#b3402f' : 'inherit') + '">' + f2(r.left) + '</td><td class="num">' + Math.round(eff * 100) + '%</td><td>' + (res[r.tid] ? '<span class="tag ' + (res[r.tid] === "W" ? 'hot' : 'cold') + '">' + res[r.tid] + '</span>' : '<span class="na">–</span>') + '</td><td>' + (resOpt[r.tid] ? '<span class="tag ' + (resOpt[r.tid] === "W" ? 'hot' : 'cold') + '">' + resOpt[r.tid] + '</span>' + (resOpt[r.tid] !== res[r.tid] ? ' <span class="muted small">flips</span>' : '') : '<span class="na">–</span>') + '</td></tr>'; });
-  h += '</tbody></table></div>';
+  h += '</tbody></table></div>' + (absent.length ? '<p class="small muted" style="margin:8px 0 0">No Week ' + w + ' lineup is recorded for ' + absent.map(function (r) { return esc(r.name); }).join(", ") + '.</p>' : '');
   var me = rows.filter(function (r) { return r.tid === "me"; })[0];
   if (me) {
     h += '<h3 style="margin-top:14px">Your bench points</h3><p class="note">Starters you set against the hindsight-best lineup.</p><div class="tablewrap"><table data-nosort><thead><tr><th>Slot</th><th>You started</th><th class="num">Points</th><th>Best would have been</th><th class="num">Points</th></tr></thead><tbody>';
@@ -5071,7 +5072,7 @@ function histOptimal(ids, w) {
 function renderHistoryAnalysis(part) {
   var ids = allTeamIds(), weeks = [], byTeam = {};
   ids.forEach(function (id) { byTeam[id] = { id: id, name: teamNameById(id), g: 0, set: 0, opt: 0, left: 0, wins: 0, losses: 0, ties: 0, expW: 0, medW: 0, medL: 0, pa: 0, weeksSet: 0, perfect: 0 }; });
-  for (var w = 1; w <= ROS_END; w++) {
+  for (var w = 1; w <= Math.min(ROS_END, state.regEnd || 14); w++) {   // regular season only: wins, luck and expected wins are measured against the regular-season record
     if (!Object.keys(histWeekEntry(w)).length) continue;
     if (w >= BASE_WEEK && !weekComplete(w)) continue;
     var d = histWeekData(w), keys = Object.keys(d.res); if (keys.length < 2) continue; weeks.push(w);
@@ -5156,7 +5157,7 @@ function renderHistMatchups(w) {
   return h;
 }
 function renderAnalysisPage(asub) {
-  var h = '<div class="panel"><h2>' + (asub === "records" ? 'League records' : 'Season analysis &amp; awards') + '</h2><p class="note">Built from every week with lineups recorded in History (Weeks 1–' + (function () { var k = BASE_WEEK - 1; while (k > 1 && !Object.keys(histWeekEntry(k)).length) k--; return k; })() + ').' + (asub === "records" ? ' Best and worst single weeks, streaks and season totals.' : ' Awards, all-play records, luck and lineup efficiency for every team.') + '</p></div>';
+  var h = '<div class="panel"><h2>' + (asub === "records" ? 'League records' : 'Season analysis &amp; awards') + '</h2><p class="note">Built from every regular-season week with lineups recorded in History (Weeks 1–' + (function () { var k = Math.min(BASE_WEEK - 1, ROS_END, state.regEnd || 14); while (k > 1 && !Object.keys(histWeekEntry(k)).length) k--; return k; })() + ').' + (asub === "records" ? ' Best and worst single weeks, streaks and season totals.' : ' Awards, all-play records, luck and lineup efficiency for every team.') + '</p></div>';
   return h + renderHistoryAnalysis(asub);
 }
 function renderHistory() {
@@ -5339,7 +5340,7 @@ function seedEntryFor(w, tid) {
   var idx = nameIndex(), ids = function (list) { return list.map(function (n) { var q = findByLabel(n) || findInLine(n, idx); return q ? q.id : null; }).filter(Boolean); };
   return { starters: ids(S.teams[key].starters), bench: ids(S.teams[key].bench), seeded: true };
 }
-var SEED_VERSION = 10;
+var SEED_VERSION = 11;
 function seedHistory() {
   if (!state.teams.length && !state.roster.length) return;
   var idx = nameIndex(), byName = {}; allTeamIds().forEach(function (tid) { byName[normName(teamNameById(tid))] = tid; });
@@ -6109,9 +6110,9 @@ function renderStandingsEditor() {
   var re = $("#cfgRegEnd"); if (re) re.onchange = function () { state.regEnd = Math.max(10, parseInt(this.value, 10) || 14); save(); };
 }
 /* ---------- ESPN TIEBREAKERS: H2H record (equal meetings only) → points for → points against → coin flip ---------- */
-function h2hFromHistory() {
+function h2hFromHistory() {   // head-to-head records for the standings tiebreak: regular-season games only, a playoff game never moves a seed
   var M = {}; allTeamIds().forEach(function (a) { M[a] = {}; });
-  for (var w = 1; w < BASE_WEEK; w++) weekResults(w).forEach(function (r) { var ea = M[r.a][r.b] = M[r.a][r.b] || { w: 0, l: 0, g: 0 }, eb = M[r.b][r.a] = M[r.b][r.a] || { w: 0, l: 0, g: 0 }; ea.g++; eb.g++; if (r.pa > r.pb) { ea.w++; eb.l++; } else if (r.pb > r.pa) { eb.w++; ea.l++; } });
+  for (var w = 1, lastReg = Math.min(BASE_WEEK - 1, ROS_END, state.regEnd || 14); w <= lastReg; w++) weekResults(w).forEach(function (r) { var ea = M[r.a][r.b] = M[r.a][r.b] || { w: 0, l: 0, g: 0 }, eb = M[r.b][r.a] = M[r.b][r.a] || { w: 0, l: 0, g: 0 }; ea.g++; eb.g++; if (r.pa > r.pb) { ea.w++; eb.l++; } else if (r.pb > r.pa) { eb.w++; ea.l++; } });
   return M;
 }
 // ids: teams; S[id] = {w,l,t,pf,pa}; M[a][b] = {w,l,g} head-to-head; coin: function(ids)->ordered (random in simulations, stable in views)
@@ -6183,19 +6184,19 @@ function weekResultsRaw(w) {   // [{a, b, pa, pb}] from recorded lineups
   (state.schedule[w] || []).forEach(function (g) { if (!g[0] || !g[1] || !E[g[0]] || !E[g[1]]) return; out.push({ a: g[0], b: g[1], pa: histLineup(E[g[0]].starters, w).pts, pb: histLineup(E[g[1]].starters, w).pts }); });
   return out;
 }
-function teamStreak(tid) {   // from recorded weeks, latest first
+function teamStreak(tid) {   // from recorded regular-season weeks, latest first (the standings are the regular season; playoff games are on the Playoffs tab)
   var res = [];
-  for (var w = BASE_WEEK - 1; w >= 1; w--) { var r = weekResults(w).filter(function (x) { return x.a === tid || x.b === tid; })[0]; if (!r) continue; var mine = r.a === tid ? r.pa : r.pb, theirs = r.a === tid ? r.pb : r.pa; res.push(mine > theirs ? "W" : mine < theirs ? "L" : "T"); }
+  for (var w = Math.min(BASE_WEEK - 1, ROS_END, state.regEnd || 14); w >= 1; w--) { var r = weekResults(w).filter(function (x) { return x.a === tid || x.b === tid; })[0]; if (!r) continue; var mine = r.a === tid ? r.pa : r.pb, theirs = r.a === tid ? r.pb : r.pa; res.push(mine > theirs ? "W" : mine < theirs ? "L" : "T"); }
   if (!res.length) return null; var k = 0; while (k < res.length && res[k] === res[0]) k++; return { kind: res[0], n: k, last5: res.slice(0, 5).reverse() };
 }
 function renderStandingsView() {
   var ids = allTeamIds(), spots = state.playoffSpots || 6;
   var rows = ids.map(function (tid) { var st = standingOf(tid), s = state.standings[tid] || {}; return { tid: tid, name: teamNameById(tid), w: st.w, l: st.l, t: st.t, g: st.g, pf: s.pf || 0, pa: s.pa || 0, pct: st.g ? (st.w + 0.5 * st.t) / st.g : 0, streak: teamStreak(tid) }; });
   var espn = espnStandingsOrder(); rows.sort(function (a, b) { return espn.indexOf(a.tid) - espn.indexOf(b.tid); });
-  var lastW = BASE_WEEK - 1, last = weekResults(lastW), lastOf = {}; last.forEach(function (r) { lastOf[r.a] = { me: r.pa, them: r.pb, opp: r.b }; lastOf[r.b] = { me: r.pb, them: r.pa, opp: r.a }; });
-  var weekly = {}; for (var w0 = 1; w0 < BASE_WEEK; w0++) weekResults(w0).forEach(function (r) { (weekly[r.a] = weekly[r.a] || []).push({ w: w0, pts: r.pa }); (weekly[r.b] = weekly[r.b] || []).push({ w: w0, pts: r.pb }); });
+  var lastW = Math.min(BASE_WEEK - 1, ROS_END, state.regEnd || 14), last = weekResults(lastW), lastOf = {}; last.forEach(function (r) { lastOf[r.a] = { me: r.pa, them: r.pb, opp: r.b }; lastOf[r.b] = { me: r.pb, them: r.pa, opp: r.a }; });
+  var weekly = {}; for (var w0 = 1; w0 <= lastW; w0++) weekResults(w0).forEach(function (r) { (weekly[r.a] = weekly[r.a] || []).push({ w: w0, pts: r.pa }); (weekly[r.b] = weekly[r.b] || []).push({ w: w0, pts: r.pb }); });
   rows.forEach(function (r) { var ws = weekly[r.tid] || []; r.hi = ws.length ? ws.reduce(function (a, x) { return x.pts > a.pts ? x : a; }) : null; r.lo = ws.length ? ws.reduce(function (a, x) { return x.pts < a.pts ? x : a; }) : null; });
-  var hiPf = rows.slice().sort(function (a, b) { return b.pf - a.pf; })[0], best1 = null, worst1 = null; for (var w = 1; w < BASE_WEEK; w++) weekResults(w).forEach(function (r) { [[r.a, r.pa], [r.b, r.pb]].forEach(function (x) { if (!best1 || x[1] > best1.pts) best1 = { tid: x[0], pts: x[1], w: w }; if (!worst1 || x[1] < worst1.pts) worst1 = { tid: x[0], pts: x[1], w: w }; }); });
+  var hiPf = rows.slice().sort(function (a, b) { return b.pf - a.pf; })[0], best1 = null, worst1 = null; for (var w = 1; w <= lastW; w++) weekResults(w).forEach(function (r) { [[r.a, r.pa], [r.b, r.pb]].forEach(function (x) { if (!best1 || x[1] > best1.pts) best1 = { tid: x[0], pts: x[1], w: w }; if (!worst1 || x[1] < worst1.pts) worst1 = { tid: x[0], pts: x[1], w: w }; }); });
   var sortKey = state.stSort || "rank", sortDir = state.stDir || "desc";
   var keyVal = function (r) { switch (sortKey) { case "team": return r.name.toLowerCase(); case "w": return r.w; case "l": return r.l; case "t": return r.t || 0; case "pct": return r.pct; case "pf": return r.pf; case "pa": return r.pa; case "pfg": return r.g ? r.pf / r.g : 0; case "diff": return r.pf - r.pa; case "streak": return r.streak ? (r.streak.kind === "W" ? r.streak.n : -r.streak.n) : 0; case "hi": return r.hi ? r.hi.pts : 0; case "lo": return r.lo ? r.lo.pts : 0; default: return null; } };
   var standingOrder = rows.slice(); // rank order (record, then points for)
@@ -6535,7 +6536,8 @@ function renderPlayoffs() {
     var right = S.champ ? '<b aria-hidden="true">🏆</b><small>champion</small>' : S.out ? '<b class="po-out">Out</b>' : T ? '<b>' + pct(T.title) + '</b><small>to win the title</small>' : '<small>working out the title chance…</small>';
     h += '<div class="po-row' + (S.out ? ' out' : '') + (t === "me" ? ' me' : '') + '"><span class="po-seed" title="No. ' + B.seedOf[t] + ' seed">' + B.seedOf[t] + '</span><div class="po-who"><b>' + nm(t) + '</b><small>' + st.w + '-' + st.l + (st.t ? '-' + st.t : '') + ' · ' + f1(st.pf) + ' points for</small><span>' + S.text + '</span></div><div class="po-ch">' + right + '</div></div>';
   });
-  h += '</div>' + (open.length ? '<p class="note" style="margin-top:8px"><b>Week ' + open.join(" and ") + ' playoff results are not entered yet.</b> Until they are, the title chances count those games as still to be played.</p>' : '') + '</div>';
+  var unpaired = B.started ? B.rounds.filter(function (R) { return R.week >= BASE_WEEK && (R.feed.length || (R.wait && R.wait.length)); })[0] : null;   // a round to come whose pairings nobody has entered
+  h += '</div>' + (open.length ? '<p class="note" style="margin-top:8px"><b>Week ' + open.join(" and ") + ' playoff results are not entered yet.</b> Until they are, the title chances count those games as still to be played.</p>' : '') + (unpaired ? '<p class="note" style="margin-top:8px">The Week ' + unpaired.week + ' pairings are not entered yet. Until they are, the title chances pair the highest seed left with the lowest.</p>' : '') + '</div>';
   // the teams that missed the playoffs, and any games entered outside the bracket
   if (B.rest.length || B.other.length) {
     h += '<div class="panel" style="margin-top:12px"><h3 style="margin:0 0 6px">' + (B.started ? 'Outside the playoffs' : 'On the outside right now') + '</h3>';
@@ -7397,7 +7399,7 @@ function renderScorebug() {
   var pairs = state.schedule[CUR] || [], oppId = null; pairs.forEach(function (g) { if (g[0] === "me") oppId = g[1]; else if (g[1] === "me") oppId = g[0]; });
   var idle = oppId ? null : idleWeekNote("me", CUR);   // a playoff bye, or out of the playoffs: no stand-in opponent
   var noHist = CUR < BASE_WEEK && !histWeekEntry(CUR).me;   // a past week whose lineups are not in History: there is no final score to show
-  if (noHist) { oppId = null; idle = ["Lineups not entered yet", "Week " + CUR + " is not in League → History"]; }
+  if (noHist) { oppId = null; idle = (Object.keys(histWeekEntry(CUR)).length && idleWeekNote("me", CUR)) || ["Lineups not entered yet", "Week " + CUR + " is not in League → History"]; }   // a playoff week in History holds only the teams that played: the others get their bye or “No playoff game” line
   if (!oppId && !idle && state.mOpp && teamById(state.mOpp)) oppId = state.mOpp;
   var me = standingOf("me"), Lm = teamWeekLineup("me", CUR), T = oppId ? teamById(oppId) : null, Lo = T ? teamWeekLineup(oppId, CUR) : null;
   var p = (T && Lm && Lo) ? adjProb("me", oppId, Lm, Lo).p : null, so = T ? standingOf(oppId) : null;
