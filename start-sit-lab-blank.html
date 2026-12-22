@@ -1347,11 +1347,11 @@ td.slotface .pface img { width: 38px; height: 38px; }
       <div class="pill">NFL Week 16 · Dec. 24–28, 2026</div><div id="cloudBadge" style="float:right;margin-top:2px"></div>
       <h1>Start/Sit Lab: Week 16</h1>
       <div id="scorebug" hidden></div>
-      <p class="sub" tabindex="0" onclick="this.classList.toggle('open')">Lineups, matchup grades, usage, trades and your whole league in one place. Week 16 (Dec. 24–28), the fantasy playoff semifinals. Data as of Tuesday, Dec. 22: every Week 15 game is final and in the official stat feed; season averages, usage, recent form, snaps, red-zone shares, defense-vs-position grades, splits and yards after the catch run through Week 15 (the blitz and box splits still lack the 13 Week 15 games that have not been charted). The Week 15 playoff games are in the Playoffs tab and League → History, and Week 15 projection accuracy is under Players → Accuracy. The Week 16 pairings are added when the commissioner supplies them; the standings are final and playoff games do not change them. Week 16 projected team points are in (nflverse schedule file, Dec. 22); injury reports and forecasts come in as they are published. Byes: none.</p>
+      <p class="sub" tabindex="0" onclick="this.classList.toggle('open')">Lineups, matchup grades, usage, trades and your whole league in one place. Week 16 (Dec. 24–28), the fantasy playoff semifinals. Data as of Tuesday, Dec. 22: every Week 15 game is final and in the official stat feed; season averages, usage, recent form, snaps, red-zone shares, defense-vs-position grades, splits and yards after the catch run through Week 15 (the blitz and box splits still lack the 13 Week 15 games that have not been charted). The Week 15 playoff results are in the Playoffs tab; League → History holds the lineups and score of each game they were confirmed for, and a game shown without a score gets it when the commissioner supplies its lineups. Week 15 projection accuracy is under Players → Accuracy. The Week 16 pairings are added when the commissioner supplies them; the standings are final and playoff games do not change them. Week 16 projected team points are in (nflverse schedule file, Dec. 22); injury reports and forecasts come in as they are published. Byes: none.</p>
     </div>
   </header>
   <div id="viewNote" class="panel" hidden style="margin-bottom:8px;border-left:4px solid var(--accent);padding:8px 12px;font-size:13.5px"></div>
-  <div id="weekBar" class="weekbar"><div class="seg season-seg" role="group" aria-label="Season"><button type="button" data-season="2026" aria-pressed="true" title="This season: lineups, players, league, everything live">2026 season</button><button type="button" data-season="2027" aria-pressed="false" title="Next season: the draft board, and next year’s pages as they are built">2027 season</button></div><span class="wb-title">Start/Sit Lab</span><label class="wb-week" for="wbSel" style="display:inline-flex;align-items:center;gap:4px">Week <select id="wbSel" aria-label="Week to view"></select></label><span class="wb-sub" id="wbSub"></span><button type="button" class="btn ghost small" id="findBtn" style="margin-left:auto" title="Find any stat, column, page or player (press /)">🔍 Find</button><button type="button" class="btn ghost small" id="changeTeamBtn" style="display:none" title="Chose the wrong team? Go back to the team chooser">Change team</button><span class="wb-build" id="buildStamp">build Dec 22, 13:26</span></div>
+  <div id="weekBar" class="weekbar"><div class="seg season-seg" role="group" aria-label="Season"><button type="button" data-season="2026" aria-pressed="true" title="This season: lineups, players, league, everything live">2026 season</button><button type="button" data-season="2027" aria-pressed="false" title="Next season: the draft board, and next year’s pages as they are built">2027 season</button></div><span class="wb-title">Start/Sit Lab</span><label class="wb-week" for="wbSel" style="display:inline-flex;align-items:center;gap:4px">Week <select id="wbSel" aria-label="Week to view"></select></label><span class="wb-sub" id="wbSub"></span><button type="button" class="btn ghost small" id="findBtn" style="margin-left:auto" title="Find any stat, column, page or player (press /)">🔍 Find</button><button type="button" class="btn ghost small" id="changeTeamBtn" style="display:none" title="Chose the wrong team? Go back to the team chooser">Change team</button><span class="wb-build" id="buildStamp">build Dec 22, 14:45</span></div>
 
   <div id="claimBox" hidden></div>
   <nav class="tabs groups" id="groupNav" role="tablist" aria-label="Main sections">
@@ -5340,7 +5340,7 @@ function seedEntryFor(w, tid) {
   var idx = nameIndex(), ids = function (list) { return list.map(function (n) { var q = findByLabel(n) || findInLine(n, idx); return q ? q.id : null; }).filter(Boolean); };
   return { starters: ids(S.teams[key].starters), bench: ids(S.teams[key].bench), seeded: true };
 }
-var SEED_VERSION = 11;
+var SEED_VERSION = 12;
 function seedHistory() {
   if (!state.teams.length && !state.roster.length) return;
   var idx = nameIndex(), byName = {}; allTeamIds().forEach(function (tid) { byName[normName(teamNameById(tid))] = tid; });
@@ -5352,7 +5352,9 @@ function seedHistory() {
     var w = parseInt(wk, 10), S = SEED_HIST[wk]; if (state.histSeeded[wk]) return;
     if (state.histEdited[wk]) return;   /* the commissioner fixed this week by hand; keep it */
     var resolved = 0;
-    Object.keys(S.teams).forEach(function (tn) { var tid = byName[normName(tn)]; if (!tid) return; resolved++; state.hist[w] = state.hist[w] || {}; if (state.hist[w][tid] && !force) return; var ids = function (list) { return list.map(function (n) { var q = findByLabel(n) || findInLine(n, idx); return q ? q.id : null; }).filter(Boolean); }; state.hist[w][tid] = { starters: ids(S.teams[tn].starters), bench: ids(S.teams[tn].bench), seeded: true }; changed = true; });
+    var got = {};
+    Object.keys(S.teams).forEach(function (tn) { var tid = byName[normName(tn)]; if (!tid) return; resolved++; got[tid] = 1; state.hist[w] = state.hist[w] || {}; if (state.hist[w][tid] && !force) return; var ids = function (list) { return list.map(function (n) { var q = findByLabel(n) || findInLine(n, idx); return q ? q.id : null; }).filter(Boolean); }; state.hist[w][tid] = { starters: ids(S.teams[tn].starters), bench: ids(S.teams[tn].bench), seeded: true }; changed = true; });
+    if (force && state.hist[w]) Object.keys(state.hist[w]).forEach(function (tid) { if (!got[tid] && state.hist[w][tid] && state.hist[w][tid].seeded) { delete state.hist[w][tid]; changed = true; } });   // a lineup the file no longer holds for this week (it was taken back) goes; one typed by hand stays
     if (resolved && (force || !(state.schedule[w] && state.schedule[w].length))) { state.schedule[w] = S.matchups.map(function (g) { return [byName[normName(g[0])] || "", byName[normName(g[1])] || ""]; }).filter(function (g) { return g[0] && g[1]; }); changed = true; }
     if (resolved === Object.keys(S.teams).length) state.histSeeded[wk] = true;
   });
@@ -6427,9 +6429,11 @@ function playoffBracket() {
   var order = espnStandingsOrder(), seedOf = {}; order.forEach(function (t, i) { seedOf[t] = i + 1; });
   var B = { regEnd: regEnd, spots: spots, byeSeeds: byeSeeds, started: BASE_WEEK > regEnd, seeds: order.slice(0, spots), rest: order.slice(spots), seedOf: seedOf, rounds: [], other: [], champ: null };
   var settle = function (g, win, inferred) { g.winner = win; g.loser = g.a.t === win ? g.b.t : g.a.t; if (inferred) g.inferred = true; };
+  var byName = {}; ids.forEach(function (t) { byName[normName(teamNameById(t))] = t; });
   var entrants = B.seeds.map(function (t) { return { t: t }; });
   for (var r = 0; r < rounds; r++) {
     var w = regEnd + 1 + r, R = { r: r, week: w, name: playoffRoundName(r, rounds), games: [], byes: [], feed: [], wait: null };
+    var told = {}; if (w < BASE_WEEK) (((typeof SEED_HIST === "object" && SEED_HIST && SEED_HIST[w]) || {}).won || []).forEach(function (n) { var t = byName[normName(n)]; if (t) told[t] = 1; });   // winners the commissioner named, for a game whose lineups are not in History
     var res = w < BASE_WEEK ? weekResults(w) : [], pairs = (state.schedule[w] || []).filter(function (g) { return g[0] && g[1] && g[0] !== g[1] && seedOf[g[0]] && seedOf[g[1]]; });
     var resultOf = function (a, b) { var x = res.filter(function (q) { return (q.a === a && q.b === b) || (q.a === b && q.b === a); })[0]; return x ? { pa: x.a === a ? x.pa : x.pb, pb: x.a === a ? x.pb : x.pa } : null; };
     var known = {}, pend = {}; entrants.forEach(function (e) { if (e.t) known[e.t] = 1; else if (e.g.a.t && e.g.b.t) { pend[e.g.a.t] = e.g; pend[e.g.b.t] = e.g; } });
@@ -6443,7 +6447,7 @@ function playoffBracket() {
       busy[p[0]] = busy[p[1]] = 1; taken.push(p);
     });
     pairs.forEach(function (p) { if (taken.indexOf(p) >= 0 || (can(p[0]) && can(p[1]))) return; var x = resultOf(p[0], p[1]); B.other.push({ week: w, a: p[0], b: p[1], pa: x ? x.pa : null, pb: x ? x.pb : null }); });   // a game outside the bracket: consolation
-    var gameOf = function (a, b) { var G = { week: w, a: a, b: b, winner: null, loser: null }, x = a.t && b.t ? resultOf(a.t, b.t) : null; if (x) { G.scored = true; G.pa = x.pa; G.pb = x.pb; if (x.pa !== x.pb) settle(G, x.pa > x.pb ? a.t : b.t); } return G; };
+    var gameOf = function (a, b) { var G = { week: w, a: a, b: b, winner: null, loser: null }, x = a.t && b.t ? resultOf(a.t, b.t) : null; if (x) { G.scored = true; G.pa = x.pa; G.pb = x.pb; if (x.pa !== x.pb) settle(G, x.pa > x.pb ? a.t : b.t); } else if (a.t && b.t && !told[a.t] !== !told[b.t]) settle(G, told[a.t] ? a.t : b.t, true); return G; };
     var next = [];
     if (taken.length) {   // the pairings are in the schedule: those games, and every other team still in rests
       taken.forEach(function (p) { var hi = seedOf[p[0]] <= seedOf[p[1]] ? p[0] : p[1]; R.games.push(gameOf({ t: hi }, { t: hi === p[0] ? p[1] : p[0] })); });
@@ -7399,7 +7403,10 @@ function renderScorebug() {
   var pairs = state.schedule[CUR] || [], oppId = null; pairs.forEach(function (g) { if (g[0] === "me") oppId = g[1]; else if (g[1] === "me") oppId = g[0]; });
   var idle = oppId ? null : idleWeekNote("me", CUR);   // a playoff bye, or out of the playoffs: no stand-in opponent
   var noHist = CUR < BASE_WEEK && !histWeekEntry(CUR).me;   // a past week whose lineups are not in History: there is no final score to show
-  if (noHist) { oppId = null; idle = (Object.keys(histWeekEntry(CUR)).length && idleWeekNote("me", CUR)) || ["Lineups not entered yet", "Week " + CUR + " is not in League → History"]; }   // a playoff week in History holds only the teams that played: the others get their bye or “No playoff game” line
+  if (noHist) {   // a playoff week in History holds only the teams whose lineups were confirmed: a team that played says so, the others get their bye or “No playoff game” line
+    var played = (state.schedule[CUR] || []).filter(function (g) { return g[0] && g[1] && g[0] !== g[1] && (g[0] === "me" || g[1] === "me"); })[0]; oppId = null;
+    idle = played ? ["Lineups not entered yet", "the Week " + CUR + " game against " + esc(teamNameById(played[0] === "me" ? played[1] : played[0])) + " has no score in League → History"] : (Object.keys(histWeekEntry(CUR)).length && idleWeekNote("me", CUR)) || ["Lineups not entered yet", "Week " + CUR + " is not in League → History"];
+  }
   if (!oppId && !idle && state.mOpp && teamById(state.mOpp)) oppId = state.mOpp;
   var me = standingOf("me"), Lm = teamWeekLineup("me", CUR), T = oppId ? teamById(oppId) : null, Lo = T ? teamWeekLineup(oppId, CUR) : null;
   var p = (T && Lm && Lo) ? adjProb("me", oppId, Lm, Lo).p : null, so = T ? standingOf(oppId) : null;
