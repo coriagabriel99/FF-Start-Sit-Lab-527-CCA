@@ -1,10 +1,12 @@
 # Week 16 roll, the league part (playoff week: standings stay final).
 #   python3 week16_league.py league_input.json   (from the work folder holding out_core.json and preproj.json)
-# league_input.json: {"lineups": {team name: [nine player names or slugs in slot order]}, "confirmed15": [team names], "pairings16": [[team, team], ...], "source": {team name: "where the lineup came from"}}
+# league_input.json: {"lineups": {team name: [nine player names or slugs in slot order]}, "confirmed15": [team names], "won15": [team names], "pairings16": [[team, team], ...], "source": {team name: "where the lineup came from"}}
 # A team missing from "lineups" keeps the lineup stored in the page (PRESET.teams[].manual).
-# "confirmed15" (optional): only these teams' Week 15 lineups go into History, and only the games between two of them. Left out: every team.
+# "confirmed15" (optional): only these teams' Week 15 lineups go into History. Left out: every team. A lineup stored in the page is last week's unless its owner
+#   or the commissioner gave it: never list a team here on the strength of the score the stored lineup happens to give.
+# "won15" (optional): the winner of a Week 15 game whose lineups are not confirmed, as the commissioner named it. The page shows that team moving on with no score.
 # "pairings16" (optional): the Week 16 pairings as the commissioner gave them. Left out: the schedule is not touched, and the script can be run again when they arrive.
-# Writes out_league.json: seed15 (SEED_HIST["15"]), acc15 (ACC_PAST["15"]), schedule16 (null without pairings), totals.
+# Writes out_league.json: seed15 (SEED_HIST["15"]: teams, matchups and, when given, won), acc15 (ACC_PAST["15"]), schedule16 (null without pairings), totals.
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -32,11 +34,19 @@ for t in P['teams']:
     lineup[t['name']] = L
 tot = {n: round(sum((pts(s) or 0.0) for s in L), 2) for n, L in lineup.items()}
 st = P['standings']; seeds = sorted(st, key=lambda i: (-st[i]['w'], -st[i]['pf'])); seedno = {tn[i]: k + 1 for k, i in enumerate(seeds)}
-res = []
+only = inp.get('confirmed15'); won = inp.get('won15') or []
+for n in (only or []) + won: assert n in tid, n
+res = []; winners = set()
 for a, b in P['schedule']['15']:
     A, B = tn[a], tn[b]; assert tot[A] != tot[B]
     res.append((A, tot[A], B, tot[B], A if tot[A] > tot[B] else B))
-    print('Week 15: No. %d %s %.2f, No. %d %s %.2f -> %s' % (seedno[A], A, tot[A], seedno[B], B, tot[B], res[-1][4]))
+    if not only or (A in only and B in only):
+        assert A not in won and B not in won, (A, B, 'has its lineups entered, so the score decides it')
+        winners.add(res[-1][4]); print('Week 15: No. %d %s %.2f, No. %d %s %.2f -> %s' % (seedno[A], A, tot[A], seedno[B], B, tot[B], res[-1][4]))
+    else:
+        named = [x for x in (A, B) if x in won]; assert len(named) <= 1, (A, B)
+        winners.update(named); print('Week 15: No. %d %s vs No. %d %s: lineups not confirmed, no score entered -> %s' % (seedno[A], A, seedno[B], B, named[0] + ' (named by the commissioner)' if named else 'winner not given'))
+assert all(any(n in (r[0], r[2]) for r in res) for n in won), won
 for n, L in lineup.items(): print('  %-26s %7.2f  %s | %s' % (n, tot[n], inp.get('source', {}).get(n, 'lineup stored in the page'), ', '.join('%s %s' % (s, 'none' if pts(s) is None else '%g' % pts(s)) for s in L)))
 # Week 16 pairings as the commissioner gave them (never worked out here)
 sched16 = None
@@ -46,17 +56,15 @@ if inp.get('pairings16'):
         assert a in tid and b in tid, (a, b); sched16.append([tid[a], tid[b]])
     flat = [x for g in sched16 for x in g]; assert len(flat) == len(set(flat))
     print('Week 16:', inp['pairings16'])
-    winners = {r[4] for r in res}; byes = {tn[seeds[0]], tn[seeds[1]]}
+    byes = {tn[seeds[0]], tn[seeds[1]]}
     semi = [g for g in inp['pairings16'] if set(g) & (winners | byes)]
     print('  of these, games with a first-round winner or a top-two seed:', semi)
     for g in semi:
-        for x in g: assert x in winners | byes, (x, 'is in a semifinal but did not win in Week 15 by these lineups')
+        for x in g: assert x in winners | byes, (x, 'is in a semifinal but did not win in Week 15 by these lineups or by name')
 else: print('Week 16: no pairings given; the schedule stays as it is')
-only = inp.get('confirmed15')
-if only:
-    for n in only: assert n in tid, n
-    print('Week 15 lineups entered for:', only)
-seed = {'teams': {}, 'matchups': [[tn[a], tn[b]] for a, b in P['schedule']['15'] if not only or (tn[a] in only and tn[b] in only)]}
+if only: print('Week 15 lineups entered for:', only)
+seed = {'teams': {}, 'matchups': [[tn[a], tn[b]] for a, b in P['schedule']['15']]}      # every pairing stays, with or without lineups: the page takes the week's schedule from here
+if won: seed['won'] = won
 for t in P['teams']:
     if only and t['name'] not in only: continue
     L = lineup[t['name']]
