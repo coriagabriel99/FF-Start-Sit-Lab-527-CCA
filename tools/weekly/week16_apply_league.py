@@ -5,7 +5,9 @@
 # 2026-12-22, second run: that was wrong for one game ("alberto won": the stored lineups gave Josiah's Scary Team the win). Its two lineups came out again and
 #   Albertos Awesome Team went in as the named winner ("won15"), with no score.
 # 2026-12-22, third run: he gave that game's score ("alberto scored 114.88 ... josiah scored 106.1"): "scores15" in place of "won15". Its lineups are still not recorded.
-# The Week 16 pairings are added by another run once he gives them. A playoff week: the standings and standingsVersion stay as they are.
+# 2026-12-28, fourth run: the Week 16 pairings, from his message with the scores before Monday night ("pairings16": Pukachu vs Jasmine's Finest Team,
+#   Albertos Awesome Team vs Armandos Astounding Team). The four Week 16 lineups he typed went into PRESET with tools/preset_tool.py, not through this script.
+# A playoff week: the standings and standingsVersion stay as they are.
 import sys, re, json, time, datetime
 import os
 R = os.path.join(os.environ.get('WEEKLY_WORK', '.'), '')
