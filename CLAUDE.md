@@ -77,6 +77,7 @@ Written for the Week 15 roll and checked by rebuilding Week 13 from the Week 13 
 - `week15_league.py`, `week15_tables.py`, `week15_apply_data.py`, `week15_apply_tables.py` are the record of how the Week 15 roll was put together and written into the master.
 - The charting file comes late for some games (Week 14: Pittsburgh–Jacksonville). `build_split26.py` leaves those plays out of the blitz and box splits; run it again once the game is charted.
 - `week16_tables.py`, `week16_apply_data.py`, `week16_apply_tables.py`, `week16_league.py`, `week16_apply_league.py` are the same record for the Week 16 roll (2026-12-22), a playoff week, done in two steps (see “Playoff weeks”): box scores, tables, backtest, slate and week settings first; the league part (`week16_league.py`, then `week16_apply_league.py`) once the commissioner had sent the Week 15 lineups and the Week 16 pairings. `week16_league.py` takes `{"lineups": {team: nine names in slot order}, "confirmed15": [teams whose Week 15 lineup goes into History; left out, every team], "scores15": {team: points} (the final score of a game whose lineups are not confirmed, as the commissioner stated it), "won15": [the winner of such a game when he named only the winner], "pairings16": [[team, team], …] (left out, the schedule is not touched)}`, checks every name against the stored roster and, when pairings are given, stops if a team in a semifinal did not win by those lineups. `week16_apply_league.py` applies whichever part is new, so the two scripts are run again when the next piece arrives.
+- `dst_actual.py` puts the D/ST points of this week’s finished games into `ACTUAL` before the roll (first run on 2026-12-28, a Monday, when the commissioner wrote “update” with one game left: 30 teams). `WEEKLY_DATA=<folder with today’s play-by-play, team stats and games files> python3 tools/weekly/dst_actual.py` (`--dry` only prints). It rebuilds the last three stored weeks first and writes nothing unless every D/ST equals `DSTWK`, and it takes a game only when its final score equals the one in `SCORES`.
 - `MARKET` (trade values) has no source in these scripts and was not re-ranked in the Week 15 or Week 16 roll.
 
 ### Playoff weeks (from Week 15)
@@ -127,7 +128,7 @@ On 2026-12-08 the commissioner asked whether updates could go out without his ac
 
 **The summary** (the session's last message, which becomes the phone notification) starts with the outcome in one line (live, nothing new, or stopped and why) and then lists the news items and the players whose points changed (`node tools/points_diff.js`, run after the build and before the merge), in plain words.
 
-D/ST points are not part of the morning update: `tools/actuals.py` does not rebuild them (they need the play-by-play file and the formula in `tools/weekly/dst14.py`), so a D/ST keeps its projection until the weekly routine.
+D/ST points are not part of the morning update: `tools/actuals.py` does not rebuild them (they need the play-by-play file and the formula in `tools/weekly/dst14.py`), so a D/ST keeps its projection until the weekly routine, or until the commissioner asks for an update during the week: then `tools/weekly/dst_actual.py` adds them (see “The weekly rebuild scripts”), and `tools/actuals.py` keeps those rows on later runs.
 
 ## League rules the code depends on
 
